@@ -1,0 +1,119 @@
+# Twiggy Genie
+
+Order food from any AI assistant over MCP, or from Twiggy's own chat, Genie. One Node service provides the commerce API, the MCP server at `/mcp`, and the web app.
+
+**Live link:** not deployed yet.
+
+## Run it
+
+Needs Node 22 or later.
+
+```bash
+npm install
+```
+
+```bash
+npm run build
+```
+
+```bash
+npm start
+```
+
+Open http://localhost:3000. With no `DATABASE_URL` it uses an embedded Postgres in `.data/` and seeds it from `data/` on first start. Copy `.env.example` to set a database and a model key, then load it with `set -a; . ./.env; set +a`.
+
+For development, run `npm run dev` and `npm run dev:web` in two terminals.
+
+## Test login
+
+| Email | Password | Profile |
+| --- | --- | --- |
+| `demo@twiggy.example` | `genie-demo-123` | Vegetarian, peanut allergy, Bengaluru |
+
+## Get an MCP test token
+
+```bash
+curl -s -X POST http://localhost:3000/api/eval/token -H 'content-type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+It creates a fresh user with that profile and returns `{"token":"..."}`. Send it as `Authorization: Bearer <token>` to `/mcp`. Signed-in users can also create a token on the **Connect** page, which shows the setup for Claude Desktop, Cursor and MCP Inspector.
+
+```bash
+npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transport http --header "Authorization: Bearer YOUR_TOKEN" --method tools/list
+```
+
+## MCP tools
+
+| Tool | Main arguments |
+| --- | --- |
+| `search_restaurants` | `query`, `category`, `cuisine`, `veg`, `max_price`, `min_rating`, `max_eta_minutes`, `min_spice`, `max_spice` |
+| `get_menu` | `restaurant_id` |
+| `add_to_cart` | `dish_id`, `quantity`, `mode` (`add` or `set`), `replace_cart` |
+| `view_cart` | none |
+| `preview_order` | none; returns `confirmation_id` |
+| `place_order` | `confirmation_id`, `confirm_high_value` (totals above ₹2,000) |
+| `track_order` | `order_id` (optional) |
+| `cancel_order` | `order_id` |
+
+## Tests and evals
+
+```bash
+npm test
+```
+
+```bash
+npm run evals
+```
+
+Set `TEST_DATABASE_URL` to run the tests against a real Postgres.
+
+### Eval results
+
+40 sample intents, end to end through Genie, judged from the dataset rather than from the agent's own claims. Full output: [`evals/results.md`](evals/results.md).
+
+| Metric | Rule-based fallback | Language model |
+| --- | --- | --- |
+| Task success | 40/40 | not run yet |
+| Constraint violations | 0 | not run yet |
+| Average tool calls | 3.0 | not run yet |
+| Latency per intent (mean / p95) | 23 / 33 ms | not run yet |
+| Cost | $0 | not run yet |
+
+**Read the first column with care.** The fallback planner is a set of rules written while looking at these intents, so 40/40 shows the pipeline works end to end. It does not show how Genie handles unseen phrasing.
+
+Three intents cannot be met by the dataset (no "Spice House 7" in Bengaluru; no safe dessert under ₹150 in Mumbai or Hyderabad). There, success means saying so and adding nothing.
+
+### Failures found and fixed
+
+- "no peanuts" was read as an order **for** a peanut dish.
+- "th**at** arrives in 30 minutes" matched the "from/at restaurant name" pattern.
+- `search_restaurants` returned fields its output schema did not declare, so MCP clients rejected every result.
+- Sample intent 5 asks for paneer biryani in Pune, where there is none. Genie now says so and offers the closest safe dish, still behind both confirmations.
+
+## Feature status
+
+| Requirement | Status |
+| --- | --- |
+| M1 Auth and profile | Done |
+| M2 Commerce API, filters, ETA, lifecycle, closed restaurants | Done |
+| M3 MCP server with schemas, per-user auth, confirmation | Done, tested with the official SDK client and MCP Inspector (tool listing); not yet tried in Claude Desktop or Cursor |
+| M4 Genie agent | Done; the language-model path is not yet tested with a real key |
+| M5 Guardrails in code | Done |
+| M6 Evals | Done for the fallback; model numbers pending |
+| G1 Streaming and tool trace | Done |
+| G2 Preference memory | Partial: the model is told your most-ordered restaurant |
+| G3 Live order tracking in chat | Done (SSE) |
+| Bonus: voice in and out | Built on the browser Web Speech API; not yet tried with a microphone |
+| Bonus: Hinglish | Partial: the model prompt supports it; the fallback knows a few words |
+| Bonus: time-of-day suggestions | Done |
+
+## Deploy
+
+`Dockerfile` and `render.yaml` are included. Set `DATABASE_URL` (Neon or similar), `LLM_API_KEY` and `PUBLIC_URL`. A free instance that sleeps will make the first request slow, and the order simulator pauses while it sleeps, then catches up.
+
+## AI usage log
+
+| Tool | Used for |
+| --- | --- |
+| Claude Code | Planning, and writing the backend, frontend, tests, eval script and these documents, from my instructions |
+| Lovable | An early frontend attempt that ran out of credits; none of its code is in this repository |

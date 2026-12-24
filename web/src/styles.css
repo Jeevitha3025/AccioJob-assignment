@@ -1,0 +1,26 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root { --bg: #f7f6f4; --surface: #ffffff; --line: #e6e3de; --ink: #191919; --muted: #6b6862; --soft: #f1efec; }
+.dark { --bg: #131313; --surface: #1c1c1c; --line: #2f2f2f; --ink: #ededed; --muted: #9a9a9a; --soft: #262626; color-scheme: dark; }
+
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-line: var(--line); --color-ink: var(--ink);
+  --color-muted: var(--muted); --color-soft: var(--soft); --color-accent: #e8590c; --color-accent-hover: #cf4f09;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+}
+
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid #e8590c; outline-offset: 2px; }
+
+@utility card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+@utility field {
+  width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 14px;
+  min-height: 40px;
+}
+
+@keyframes slide-up { from { transform: translateY(8px); opacity: 0; } }
+.enter { animation: slide-up 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

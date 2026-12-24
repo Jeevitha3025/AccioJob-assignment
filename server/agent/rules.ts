@@ -18,11 +18,12 @@ export function parse(message: string) {
     if (m) text = text.replace(m[0], " ");
     return m;
   };
-  const restaurant = take(/(?:from|at) ([a-z]+ [a-z]+ \d{1,3})/)?.[1];
+  const restaurant = take(/\b(?:from|at) ([a-z]+ [a-z]+ \d{1,3})\b/)?.[1];
   const eta = take(/(?:in|within|under) (\d+) ?(?:minutes|mins|min)\b/)?.[1];
   const price = (take(/(?:under|below|less than|within|max) ?(?:₹|rs ?)?(\d+)/) ?? take(/(?:₹|rs ?)?(\d+) (?:ke andar|se kam)/))?.[1];
   const qtyMatch = take(new RegExp(`\\b${NUM}\\b`));
-  const words = text.split(/\s+/);
+  // "no peanuts" or "allergic to soy" names something to avoid, not a dish to order.
+  const words = text.replace(/\b(no|without|allergic to|allergy to|free of) [a-z_]+|\b[a-z]+[ -]free\b/g, " ").split(/\s+/);
   const dish = [...new Set(words
     .map((w) => (DISH_WORDS.includes(w) ? w : w.replace(/s$/, "")))
     .filter((w) => DISH_WORDS.includes(w)))].join(" ");
@@ -118,6 +119,7 @@ export const rulePlanner: Planner = async (ctx) => {
     }
   }
   if (!found.length) {
+    if (p.restaurant) return reply(`I can't find an open restaurant called "${p.restaurant}" in your city with dishes that fit. Want me to suggest something else?`);
     if (!p.dish) return reply("Nothing matches all of that and is safe for your profile. Could you raise the budget or time limit?");
     const other = (await ctx.call("search_restaurants", { max_price: filters.max_price, limit: 3 })).data.restaurants ?? [];
     const idea = other[0] ? ` You could have ${describe(other[0].matching_dishes[0], other[0].name)} instead. Want something like that?` : "";

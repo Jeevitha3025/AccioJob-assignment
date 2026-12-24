@@ -10,7 +10,7 @@ import { createServices, type Services } from "../server/services.ts";
 let s: Services, base: string, server: ReturnType<ReturnType<typeof createApp>["listen"]>;
 
 beforeAll(async () => {
-  s = await createServices(null, "");
+  s = await createServices(null, process.env.TEST_DATABASE_URL ?? "");
   server = createApp(s).listen(0);
   base = `http://localhost:${(server.address() as AddressInfo).port}`;
 }, 60_000);
