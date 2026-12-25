@@ -3,7 +3,7 @@ export const config = {
   port: Number(env.PORT ?? 3000),
   databaseUrl: env.DATABASE_URL,
   dataDir: env.PGLITE_DIR ?? ".data/pg",
-  publicUrl: env.PUBLIC_URL,
+  publicUrl: env.PUBLIC_URL || undefined,
   confirmationTtlMs: Number(env.CONFIRMATION_TTL_SECONDS ?? 300) * 1000,
   orderStepMs: Number(env.ORDER_STEP_SECONDS ?? 20) * 1000,
   highValue: 2000,
