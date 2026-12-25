@@ -4,15 +4,30 @@ import type { Planner, Usage } from "./types.ts";
 
 interface ToolCall { id: string; type: "function"; function: { name: string; arguments: string }; extra_content?: unknown }
 
-async function completion(messages: unknown[], tools: unknown[], onText: (t: string) => void) {
+/** LLM_MODEL may list several models. A busy, rate-limited or slow one hands over to the next. */
+async function request(messages: unknown[], tools: unknown[]) {
   const { apiKey, baseUrl, model } = config.llm;
-  const res = await fetch(`${baseUrl}/chat/completions`, {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({ model, messages, tools, temperature: 0.2, stream: true, stream_options: { include_usage: true } }),
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!res.ok) throw new Error(`LLM ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  let failure = new Error("No model configured");
+  for (const name of model.split(",")) {
+    try {
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({ model: name.trim(), messages, tools, temperature: 0.2, stream: true, stream_options: { include_usage: true } }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (res.ok) return res;
+      failure = new Error(`LLM ${name} ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      if (res.status < 429) break; // a bad request will not get better on another model
+    } catch (e) {
+      failure = e as Error;
+    }
+  }
+  throw failure;
+}
+
+async function completion(messages: unknown[], tools: unknown[], onText: (t: string) => void) {
+  const res = await request(messages, tools);
   let buffer = "", text = "";
   const calls: ToolCall[] = [];
   const usage: Usage = { inputTokens: 0, outputTokens: 0 };

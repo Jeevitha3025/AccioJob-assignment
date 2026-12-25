@@ -41,7 +41,7 @@ function impossible({ text, profile, expect }: Intent): string | null {
 
 async function run(intent: Intent) {
   const { user } = await services.auth.evalUser(intent.profile);
-  let toolCalls = 0, cost = 0, latency = 0, fallbacks = 0;
+  let toolCalls = 0, cost = 0, latency = 0, fallbacks = 0, tokensIn = 0, tokensOut = 0;
   const violations: string[] = [], problems: string[] = [];
 
   async function say(message: string) {
@@ -52,6 +52,8 @@ async function run(intent: Intent) {
     const done = events.find((e) => e.type === "done")!;
     toolCalls += done.toolCalls;
     cost += done.costUsd;
+    tokensIn += done.usage.inputTokens;
+    tokensOut += done.usage.outputTokens;
     fallbacks += done.fallback ? 1 : 0;
     const cart = await services.orders.cart(user);
     const order = events.find((e) => e.type === "order")?.order;
@@ -93,7 +95,7 @@ async function run(intent: Intent) {
     if (!(await say("yes")).order) problems.push("not placed after yes");
   }
   const ok = !violations.length && !problems.length;
-  return { intent, unmet, toolCalls, cost, latency, fallbacks, violations: [...new Set(violations)], problems, ok };
+  return { intent, unmet, toolCalls, tokensIn, tokensOut, cost, latency, fallbacks, violations: [...new Set(violations)], problems, ok };
 }
 
 const results: Awaited<ReturnType<typeof run>>[] = [];
@@ -119,7 +121,8 @@ Planner: \`${genie.mode}\`${genie.mode === "rules" ? " (deterministic fallback, 
 | Constraint violations | ${sum((r) => r.violations.length)} |
 | Average tool calls per intent | ${(sum((r) => r.toolCalls) / results.length).toFixed(1)} |
 | Latency per intent (mean / p95) | ${Math.round(sum((r) => r.latency) / results.length)} ms / ${Math.round(latencies[Math.floor(0.95 * (latencies.length - 1))])} ms |
-| Model cost (total) | $${sum((r) => r.cost).toFixed(4)} |
+| Tokens in / out (total) | ${sum((r) => r.tokensIn)} / ${sum((r) => r.tokensOut)} |
+| Model cost (total, at LLM_PRICE_*) | $${sum((r) => r.cost).toFixed(4)} |
 | Turns that fell back to rules | ${sum((r) => r.fallbacks)} |
 
 ## Failures

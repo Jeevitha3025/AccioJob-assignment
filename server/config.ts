@@ -11,7 +11,7 @@ export const config = {
   llm: {
     apiKey: env.LLM_API_KEY,
     baseUrl: env.LLM_BASE_URL ?? "https://generativelanguage.googleapis.com/v1beta/openai",
-    model: env.LLM_MODEL ?? "gemini-flash-latest",
+    model: env.LLM_MODEL ?? "gemini-3.5-flash-lite,gemini-3.1-flash-lite",
     priceIn: Number(env.LLM_PRICE_IN ?? 0),
     priceOut: Number(env.LLM_PRICE_OUT ?? 0),
   },

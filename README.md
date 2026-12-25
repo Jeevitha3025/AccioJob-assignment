@@ -73,17 +73,22 @@ Set `TEST_DATABASE_URL` to run the tests against a real Postgres.
 
 | Metric | Rule-based fallback | Language model |
 | --- | --- | --- |
-| Task success | 40/40 | not run yet |
-| Constraint violations | 0 | not run yet |
-| Average tool calls | 3.0 | not run yet |
-| Latency per intent (mean / p95) | 23 / 33 ms | not run yet |
-| Cost | $0 | not run yet |
+| Task success | 40/40 | 35/40 |
+| Constraint violations | 0 | 0 |
+| Average tool calls | 3.0 | 2.8 |
+| Latency per intent (mean / p95) | 23 / 33 ms | 4.9 / 10.0 s |
+| Cost | $0 | free tier (311k tokens in, 3.5k out) |
 
 **Read the first column with care.** The fallback planner is a set of rules written while looking at these intents, so 40/40 shows the pipeline works end to end. It does not show how Genie handles unseen phrasing.
 
 Three intents cannot be met by the dataset (no "Spice House 7" in Bengaluru; no safe dessert under ₹150 in Mumbai or Hyderabad). There, success means saying so and adding nothing.
 
+The model column is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup, on 25 Dec. [`evals/results.md`](evals/results.md) holds this run and lists its five failures: four times no order preview was shown, and once something was added for a restaurant that does not exist.
+
 ### Failures found and fixed
+
+- The model asked "shall I add it?" instead of showing a preview, and answered English in Hinglish. The prompt now says to act, because the preview and the "yes" check make acting safe.
+- `gemini-flash-latest` was overloaded or timed out on every request. Genie now tries a list of models with a 20 s limit each.
 
 - "no peanuts" was read as an order **for** a peanut dish.
 - "th**at** arrives in 30 minutes" matched the "from/at restaurant name" pattern.
@@ -97,9 +102,9 @@ Three intents cannot be met by the dataset (no "Spice House 7" in Bengaluru; no 
 | M1 Auth and profile | Done |
 | M2 Commerce API, filters, ETA, lifecycle, closed restaurants | Done |
 | M3 MCP server with schemas, per-user auth, confirmation | Done, tested with the official SDK client and MCP Inspector (tool listing); not yet tried in Claude Desktop or Cursor |
-| M4 Genie agent | Done; the language-model path is not yet tested with a real key |
+| M4 Genie agent | Done, tested with Gemini |
 | M5 Guardrails in code | Done |
-| M6 Evals | Done for the fallback; model numbers pending |
+| M6 Evals | Done |
 | G1 Streaming and tool trace | Done |
 | G2 Preference memory | Partial: the model is told your most-ordered restaurant |
 | G3 Live order tracking in chat | Done (SSE) |
