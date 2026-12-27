@@ -21,6 +21,8 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); 
   min-height: 40px;
 }
 
+@keyframes fall { to { transform: translate(var(--drift), 105vh) rotate(540deg); opacity: 0.4; } }
+.confetti { animation: fall 2s ease-in forwards; }
 @keyframes slide-up { from { transform: translateY(8px); opacity: 0; } }
 .enter { animation: slide-up 180ms ease-out; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

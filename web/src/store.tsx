@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Celebrate } from "./celebrate.tsx";
 import { api, ApiError, type Cart, type Order, type Preview, type Profile } from "./lib/api.ts";
 
 export interface Step { id: string; name: string; args: object; ok?: boolean; summary?: string }
@@ -119,6 +120,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   return (
     <Store.Provider value={value}>
       {children}
+      <Celebrate discount={value.cart?.discount} />
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-4 z-50 flex flex-col items-center gap-2 px-4">
         {value.toasts.map((t) => <div key={t.id} className="enter rounded-lg bg-ink px-4 py-2 text-sm text-bg">{t.text}</div>)}
       </div>

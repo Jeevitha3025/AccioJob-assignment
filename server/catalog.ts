@@ -17,7 +17,7 @@ export const categoriesOf = (name: string) => CATEGORIES.filter(([, re]) => re.t
 
 export interface Filters {
   query?: string; category?: string; cuisine?: string; veg?: boolean; max_price?: number; min_rating?: number;
-  max_eta_minutes?: number; min_spice?: number; max_spice?: number; include_closed?: boolean; has_offer?: boolean; limit?: number;
+  max_eta_minutes?: number; min_spice?: number; max_spice?: number; include_closed?: boolean; has_offer?: boolean; offer_starts?: string; limit?: number;
 }
 
 export async function loadCatalog(db: Db) {
@@ -55,6 +55,7 @@ export async function loadCatalog(db: Db) {
       if (f.cuisine && r.cuisine.toLowerCase() !== f.cuisine.toLowerCase()) continue;
       if (f.min_rating && r.rating < f.min_rating) continue;
       if (f.has_offer && !offerFor(r.id)) continue;
+      if (f.offer_starts && !offerFor(r.id)?.label.startsWith(f.offer_starts)) continue;
       const nameMatch = words.length > 0 && has(r.name);
       const matching = (byRestaurant.get(r.id) ?? [])
         .filter((d) => !dishViolation(d, user))

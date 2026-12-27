@@ -7,7 +7,7 @@ import { cx, Empty, ErrorState, Skeletons, Toggle, useLoad } from "../ui.tsx";
 const CUISINES = ["Biryani", "Chinese", "Desserts", "Healthy", "North Indian", "Seafood", "South Indian", "Street Food"];
 
 export default function Browse() {
-  const [f, setF] = useState({ q: "", cuisine: "", maxPrice: "", minRating: "", maxEta: "", veg: false, openNow: false, offers: false });
+  const [f, setF] = useState({ q: "", cuisine: "", maxPrice: "", minRating: "", maxEta: "", veg: false, openNow: false, discount: "" });
   const [query, setQuery] = useState(f);
   useEffect(() => { const t = setTimeout(() => setQuery(f), 300); return () => clearTimeout(t); }, [f]);
   const { data, error, loading, retry } = useLoad(
@@ -28,13 +28,13 @@ export default function Browse() {
         <input className="field pl-9" placeholder="Search dishes or restaurants" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        {select("discount", "Any discount or none", [["any", "All offers"], ["20%", "20% off"], ["Flat", "Flat ₹50 off"], ["10%", "10% off"]])}
         {select("cuisine", "Any cuisine", CUISINES.map((c) => [c, c]))}
         {select("maxPrice", "Any price", [["150", "Under ₹150"], ["300", "Under ₹300"], ["500", "Under ₹500"]])}
         {select("minRating", "Any rating", [["3.5", "3.5 and above"], ["4", "4.0 and above"], ["4.5", "4.5 and above"]])}
         {select("maxEta", "Any delivery time", [["30", "Within 30 min"], ["45", "Within 45 min"], ["60", "Within 60 min"]])}
         <Toggle label="Veg only" checked={f.veg} onChange={(veg) => setF({ ...f, veg })} />
         <Toggle label="Open now" checked={f.openNow} onChange={(openNow) => setF({ ...f, openNow })} />
-        <Toggle label="Offers" checked={f.offers} onChange={(offers) => setF({ ...f, offers })} />
       </div>
 
       <div className={cx("mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3", loading && data && "opacity-60")}>
