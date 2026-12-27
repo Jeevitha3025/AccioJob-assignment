@@ -1,11 +1,11 @@
-import { ArrowDown, ArrowUp, Check, ChevronRight, Loader2, Mic, Plug, ShoppingBag, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronRight, History, Loader2, Mic, Plug, ShoppingBag, SquarePen, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import type { Scenario } from "./Demo.tsx";
 import { CartLines, PreviewCard } from "../cart.tsx";
 import { api } from "../lib/api.ts";
 import { useStore, type Message, type Step } from "../store.tsx";
-import { cx, Drawer, rupees, Skeletons, Toggle, useLoad } from "../ui.tsx";
+import { cx, Drawer, ErrorState, rupees, Skeletons, Toggle, useLoad } from "../ui.tsx";
 
 const LABELS: Record<string, string> = {
   search_restaurants: "Searching restaurants", get_menu: "Reading the menu", add_to_cart: "Updating your cart",
@@ -55,8 +55,33 @@ function Bubble({ m, active, onChange }: { m: Message; active: boolean; onChange
   );
 }
 
+function ChatList({ current, open }: { current: string; open: (id?: string) => void }) {
+  const { data, error, retry, setData } = useLoad(api.chats, []);
+  const { toast } = useStore();
+  if (error) return <ErrorState message={error} retry={retry} />;
+  if (!data) return <div className="space-y-2"><Skeletons n={4} className="h-12" /></div>;
+  if (!data.length) return <p className="py-8 text-center text-sm text-muted">No saved chats yet.</p>;
+  return (
+    <ul className="space-y-2">
+      {data.map((c) => (
+        <li key={c.id} className={cx("flex items-center rounded-lg border", c.id === current ? "border-accent" : "border-line")}>
+          <button onClick={() => open(c.id)} className="min-w-0 flex-1 px-3 py-2 text-left">
+            <span className="block truncate text-sm">{c.title}</span>
+            <span className="text-xs text-muted">{new Date(c.updated_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span>
+          </button>
+          <button aria-label={`Delete chat ${c.title}`} className="grid size-10 shrink-0 place-items-center text-muted"
+            onClick={() => api.deleteChat(c.id).then(() => { setData(data.filter((x) => x.id !== c.id)); if (c.id === current) open(); }, (e) => toast(e.message))}>
+            <Trash2 className="size-4" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function Chat() {
-  const { messages, send, sending, cart, profile, toast } = useStore();
+  const { messages, send, sending, cart, profile, toast, conversation, openChat } = useStore();
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [listening, setListening] = useState(false);
   const [speak, setSpeak] = useState(localStorage.speak === "1");
@@ -109,7 +134,7 @@ export default function Chat() {
   };
 
   const meal = ((h) => (h < 11 ? "breakfast" : h < 16 ? "lunch" : h < 19 ? "snack" : "dinner"))(new Date().getHours());
-  const suggestions = [`A spicy ${meal} under ₹300`, "Chicken biryani for two", "A dessert under ₹150", "Kuch halka khana chahiye", "How do I connect Claude?"]
+  const suggestions = [`A spicy ${meal} under ₹300`, "Chicken biryani for two", "A dessert under ₹150", "Kuch halka khana chahiye", "Any offers today?", "My order is late", "How do I connect Claude?"]
     .filter((s) => profile?.diet === "nonveg" || !s.includes("Chicken"));
   const { data: past } = useLoad(api.orders, []);
   const counts = new Map<string, number>();
@@ -123,6 +148,14 @@ export default function Chat() {
       <section className="relative flex min-w-0 flex-1 flex-col">
         <div className="flex items-center justify-between border-b border-line px-4 py-1">
           <Toggle label="Spoken replies" checked={speak} onChange={(v) => { setSpeak(v); localStorage.speak = v ? "1" : "0"; if (!v) speechSynthesis.cancel(); }} />
+          <div className="ml-auto flex items-center gap-1 pr-2">
+            <button onClick={() => setHistoryOpen(true)} disabled={sending} className="flex h-10 items-center gap-2 rounded-lg px-2 text-sm hover:bg-soft disabled:opacity-50">
+              <History className="size-4" /><span className="hidden sm:inline">Chats</span>
+            </button>
+            <button onClick={() => openChat()} disabled={sending} className="flex h-10 items-center gap-2 rounded-lg px-2 text-sm hover:bg-soft disabled:opacity-50">
+              <SquarePen className="size-4" /><span className="hidden sm:inline">New chat</span>
+            </button>
+          </div>
           <button onClick={() => setCartOpen(true)} className="flex h-10 items-center gap-2 text-sm font-medium lg:hidden">
             <ShoppingBag className="size-4" />{rupees(cart?.total ?? 0)}
           </button>
@@ -171,6 +204,9 @@ export default function Chat() {
         <h2 className="mb-4 font-semibold">Cart</h2>
         <CartLines />
       </aside>
+      <Drawer open={historyOpen} onClose={() => setHistoryOpen(false)} title="Your chats">
+        {historyOpen && <ChatList current={conversation} open={(id) => { openChat(id); setHistoryOpen(false); }} />}
+      </Drawer>
       <Drawer open={cartOpen} onClose={() => setCartOpen(false)} title="Your cart"><CartLines /></Drawer>
     </div>
   );

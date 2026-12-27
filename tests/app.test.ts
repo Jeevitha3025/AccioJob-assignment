@@ -207,6 +207,22 @@ describe("Genie", () => {
     expect((await say("yes")).order.status).toBe("PLACED");
   });
 
+  it("answers offer and order-problem questions from real data, in separate chats", async () => {
+    const { user } = await s.auth.evalUser({ city: "Bengaluru" });
+    const genie = createGenie(s);
+    const ask = async (chat: string, message: string) => {
+      let text = "";
+      await genie.chat(user, chat, message, (e) => { if (e.type === "token") text += e.text; });
+      return text;
+    };
+    expect(await ask("a", "Any offers today?")).toMatch("Offers near you");
+    expect(await ask("b", "my order is late")).toMatch("cannot find an order");
+    expect((await s.orders.cart(user)).items).toHaveLength(0);
+    expect((await genie.list(user)).map((c) => c.id)).toEqual(["b", "a"]);
+    const other = await s.auth.evalUser({});
+    expect(await genie.list(other.user)).toEqual([]);
+  });
+
   it("asks when vague and never orders on a stray yes", async () => {
     const say = await talk({ city: "Delhi", diet: "veg" });
     expect((await say("something nice")).text).toMatch(/\?/);

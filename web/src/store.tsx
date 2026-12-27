@@ -7,11 +7,22 @@ export interface Message { role: "user" | "assistant"; text: string; steps: Step
 function useStoreValue() {
   const [profile, setProfile] = useState<Profile>();
   const [cart, setCart] = useState<Cart>();
-  const [messages, setMessages] = useState<Message[]>();
+  // Messages are kept per chat, so switching back keeps previews and tool traces.
+  const [chats, setChats] = useState<Record<string, Message[]>>({});
   const [sending, setSending] = useState(false);
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
   const [pendingDish, setPendingDish] = useState<string>();
-  const [conversation] = useState(() => (localStorage.conversation ??= crypto.randomUUID()));
+  const [conversation, setConversation] = useState<string>(() => (localStorage.conversation ??= crypto.randomUUID()));
+  const current_ = useRef(conversation);
+  current_.current = conversation;
+  const messages = chats[conversation];
+  const setMessagesOf = useCallback((id: string, update: (m: Message[] | undefined) => Message[]) =>
+    setChats((all) => ({ ...all, [id]: update(all[id]) })), []);
+  const openChat = useCallback((id?: string) => {
+    const next = id ?? crypto.randomUUID();
+    localStorage.conversation = next;
+    setConversation(next);
+  }, []);
   const nextToast = useRef(0);
 
   const toast = useCallback((text: string) => {
@@ -23,8 +34,12 @@ function useStoreValue() {
   useEffect(() => {
     api.profile().then(setProfile, (e) => toast(e.message));
     api.cart().then(setCart, (e) => toast(e.message));
-    api.history(conversation).then((h) => setMessages(h.map((m) => ({ ...m, steps: [] }))), () => setMessages([]));
-  }, [conversation, toast]);
+  }, [toast]);
+  useEffect(() => {
+    if (messages) return;
+    const load = (list: Message[]) => setMessagesOf(conversation, (now) => now ?? list);
+    api.history(conversation).then((h) => load(h.map((m) => ({ ...m, steps: [] }))), () => load([]));
+  }, [conversation, messages === undefined]);
 
   // Live order tracking, pushed into the chat.
   useEffect(() => {
@@ -35,7 +50,7 @@ function useStoreValue() {
           if (order.status === "PLACED") return;
           const text = `Order from ${order.restaurant_name}: ${order.status.replaceAll("_", " ").toLowerCase()}.`;
           toast(text);
-          setMessages((m) => [...(m ?? []), { role: "assistant", text, steps: [] }]);
+          setMessagesOf(current_.current, (m) => [...(m ?? []), { role: "assistant", text, steps: [] }]);
         }).catch(() => {});
         await new Promise((r) => setTimeout(r, 3000));
       }
@@ -66,16 +81,17 @@ function useStoreValue() {
     if (!text.trim()) return;
     setSending(true);
     const reply: Message = { role: "assistant", text: "", steps: [] };
-    setMessages((m) => [...(m ?? []), { role: "user", text, steps: [] }, reply]);
+    const chat = current_.current; // replies stay in the chat they were asked in
+    setMessagesOf(chat, (m) => [...(m ?? []), { role: "user", text, steps: [] }, reply]);
     let current = reply;
     const update = (patch: Partial<Message>) => {
       const previous = current;
       const next = { ...current, ...patch };
       current = next;
-      setMessages((m) => m?.map((x) => (x === previous ? next : x)));
+      setMessagesOf(chat, (m) => (m ?? []).map((x) => (x === previous ? next : x)));
     };
     try {
-      await api.chat(conversation, text, (e) => {
+      await api.chat(chat, text, (e) => {
         if (e.type === "token") update({ text: current.text + e.text });
         if (e.type === "tool_call") update({ steps: [...current.steps, { id: e.id, name: e.name, args: e.args }] });
         if (e.type === "tool_result") update({ steps: current.steps.map((s) => (s.id === e.id ? { ...s, ok: e.ok, summary: e.summary } : s)) });
@@ -91,9 +107,9 @@ function useStoreValue() {
       setSending(false);
     }
     return current;
-  }, [conversation, toast]);
+  }, [toast, setMessagesOf]);
 
-  return { profile, setProfile, cart, setCart, messages, send, sending, changeQty, pendingDish, toast, toasts };
+  return { profile, setProfile, cart, setCart, messages, send, sending, conversation, openChat, changeQty, pendingDish, toast, toasts };
 }
 
 const Store = createContext<ReturnType<typeof useStoreValue>>(null!);

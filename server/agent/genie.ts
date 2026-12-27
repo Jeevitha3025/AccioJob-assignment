@@ -6,7 +6,7 @@ import { config } from "../config.ts";
 import { buildMcpServer } from "../mcp.ts";
 import type { Services } from "../services.ts";
 import type { User } from "../types.ts";
-import { connectionHelp } from "./help.ts";
+import { connectionHelp, orderSupport } from "./help.ts";
 import { llmPlanner } from "./llm.ts";
 import { rulePlanner } from "./rules.ts";
 import type { Planner, ToolResult, Turn, Usage } from "./types.ts";
@@ -44,7 +44,8 @@ export function createGenie(services: Services, planner?: Planner) {
     return row?.data ?? { turns: [], pending: null };
   }
   const save = (user: User, id: string, c: Conversation) =>
-    db.q(`insert into conversations values ($1,$2,$3::jsonb) on conflict (user_id, id) do update set data = $3::jsonb`,
+    db.q(`insert into conversations (user_id, id, data) values ($1,$2,$3::jsonb)
+       on conflict (user_id, id) do update set data = $3::jsonb, updated_at = now()`,
       [user.id, id, JSON.stringify({ turns: c.turns.slice(-20), pending: c.pending })]);
 
   async function chat(user: User, conversationId: string, message: string, emit: (e: AgentEvent) => void) {
@@ -113,7 +114,7 @@ export function createGenie(services: Services, planner?: Planner) {
 
     try {
       const pending = convo.pending;
-      const help = connectionHelp(message);
+      const help = connectionHelp(message) ?? (await orderSupport(message, call));
       if (help) say(help); // a pending preview stays valid
       else if (pending && YES.test(message)) await confirm(pending);
       else if (pending && NO.test(message) && message.trim().split(/\s+/).length <= 3) {
@@ -155,7 +156,18 @@ export function createGenie(services: Services, planner?: Planner) {
     emit({ type: "done", toolCalls, usage, costUsd: cost, fallback: failed });
   }
 
-  return { chat, history: (user: User, id: string) => load(user, id).then((c) => c.turns), mode: config.llm.apiKey ? config.llm.model : "rules" };
+  /** The user's chats, newest first, titled by their first message. */
+  async function list(user: User) {
+    const rows = await db.q<{ id: string; data: Conversation; updated_at: Date }>(
+      "select id, data, updated_at from conversations where user_id = $1 order by updated_at desc limit 30", [user.id]);
+    return rows.map((r) => ({
+      id: r.id, title: r.data.turns.find((t) => t.role === "user")?.text.slice(0, 60) ?? "New chat",
+      updated_at: new Date(r.updated_at).toISOString(),
+    }));
+  }
+  const remove = (user: User, id: string) => db.q("delete from conversations where user_id = $1 and id = $2", [user.id, id]);
+
+  return { chat, list, remove, history: (user: User, id: string) => load(user, id).then((c) => c.turns), mode: config.llm.apiKey ? config.llm.model : "rules" };
 }
 
 /** The order they repeat most, from the restaurant they order from most. */

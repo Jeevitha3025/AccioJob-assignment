@@ -82,6 +82,8 @@ export const api = {
   advance: (id: string) => json<Order>(`/orders/${id}/advance`, "POST"),
   demoToken: (profile: object) => json<{ token: string }>("/eval/token", "POST", profile),
   mcpToken: () => json<{ url: string; token: string }>("/mcp-token", "POST"),
+  chats: () => json<{ id: string; title: string; updated_at: string }[]>("/chats"),
+  deleteChat: (id: string) => json<{ ok: true }>(`/chats/${id}`, "DELETE"),
   history: (id: string) => json<{ role: "user" | "assistant"; text: string }[]>(`/chat/${id}`),
   chat: async (conversationId: string, message: string, onEvent: (e: any) => void) =>
     stream(await raw("/chat", "POST", { conversationId, message }), onEvent),

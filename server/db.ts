@@ -43,6 +43,7 @@ alter table orders add column if not exists discount int not null default 0;
 create table if not exists conversations (
   user_id int not null references users(id) on delete cascade, id text not null, data jsonb not null,
   primary key (user_id, id));
+alter table conversations add column if not exists updated_at timestamptz not null default now();
 `;
 
 const readData = (name: string) => readFileSync(new URL(`../data/${name}`, import.meta.url), "utf8");

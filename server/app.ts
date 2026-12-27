@@ -120,6 +120,11 @@ export function createApp(services: Services) {
     const base = config.publicUrl ?? `${req.protocol}://${req.get("host")}`;
     res.json({ url: `${base}/mcp`, token: await auth.issueToken(me(res).id) });
   });
+  api.get("/chats", async (_req, res) => void res.json(await genie.list(me(res))));
+  api.delete("/chats/:id", async (req, res) => {
+    await genie.remove(me(res), req.params.id);
+    res.json({ ok: true });
+  });
   api.get("/chat/:conversationId", async (req, res) => void res.json(await genie.history(me(res), req.params.conversationId)));
   api.post("/chat", rateLimit(30), async (req, res) => {
     const b = z.object({ conversationId: z.string().min(1).max(64), message: z.string().trim().min(1).max(1000) }).parse(req.body);
