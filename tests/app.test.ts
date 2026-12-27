@@ -198,6 +198,15 @@ describe("Genie", () => {
     expect((await s.orders.cart(user)).items.map((i) => [i.dish_id, i.qty])).toEqual([[dish.id, 1]]);
   });
 
+  it("answers setup questions without tools, and keeps the preview", async () => {
+    const say = await talk({ city: "Mumbai", diet: "nonveg" });
+    await say("chicken biryani");
+    const help = await say("how do I connect cursor?");
+    expect(help.text).toMatch(".cursor/mcp.json");
+    expect(help.events.some((e) => e.type === "tool_call")).toBe(false);
+    expect((await say("yes")).order.status).toBe("PLACED");
+  });
+
   it("asks when vague and never orders on a stray yes", async () => {
     const say = await talk({ city: "Delhi", diet: "veg" });
     expect((await say("something nice")).text).toMatch(/\?/);

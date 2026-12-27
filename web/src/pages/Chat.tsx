@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, Check, ChevronRight, Loader2, Mic, ShoppingBag, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronRight, Loader2, Mic, Plug, ShoppingBag, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import type { Scenario } from "./Demo.tsx";
 import { CartLines, PreviewCard } from "../cart.tsx";
 import { api } from "../lib/api.ts";
@@ -45,6 +45,11 @@ function Bubble({ m, active, onChange }: { m: Message; active: boolean; onChange
         <p className="flex items-center gap-2 text-muted"><Loader2 className="size-4 animate-spin" />{running ? `${LABELS[running.name]}…` : "Thinking…"}</p>
       )}
       <p className="whitespace-pre-wrap">{m.text}</p>
+      {m.text.includes("Connect page") && (
+        <Link to="/connect" className="mt-2 inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 font-medium hover:bg-soft">
+          <Plug className="size-4 text-accent" />Open Connect page
+        </Link>
+      )}
       {m.preview && <PreviewCard preview={m.preview} active={active} busy={sending} onConfirm={() => send("yes")} onChange={onChange} />}
     </div>
   );
@@ -104,7 +109,7 @@ export default function Chat() {
   };
 
   const meal = ((h) => (h < 11 ? "breakfast" : h < 16 ? "lunch" : h < 19 ? "snack" : "dinner"))(new Date().getHours());
-  const suggestions = [`A spicy ${meal} under ₹300`, "Chicken biryani for two", "A dessert under ₹150", "Kuch halka khana chahiye"]
+  const suggestions = [`A spicy ${meal} under ₹300`, "Chicken biryani for two", "A dessert under ₹150", "Kuch halka khana chahiye", "How do I connect Claude?"]
     .filter((s) => profile?.diet === "nonveg" || !s.includes("Chicken"));
   const { data: past } = useLoad(api.orders, []);
   const counts = new Map<string, number>();

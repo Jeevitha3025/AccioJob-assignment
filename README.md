@@ -120,7 +120,7 @@ The dataset has no discounts, so offers are our own addition: every other restau
 | Bonus: voice in and out | Built on the browser Web Speech API; not yet tried with a microphone |
 | Bonus: Hinglish | Partial: the model prompt supports it; the fallback knows a few words |
 | Bonus: time-of-day suggestions | Done |
-| Extra: offers, arrival countdown, guided MCP setup, demo scenarios | Done |
+| Extra: offers, arrival countdown, guided MCP setup (also answered by Genie in chat), demo scenarios | Done |
 
 ## Deploy
 

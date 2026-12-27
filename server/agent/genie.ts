@@ -6,6 +6,7 @@ import { config } from "../config.ts";
 import { buildMcpServer } from "../mcp.ts";
 import type { Services } from "../services.ts";
 import type { User } from "../types.ts";
+import { connectionHelp } from "./help.ts";
 import { llmPlanner } from "./llm.ts";
 import { rulePlanner } from "./rules.ts";
 import type { Planner, ToolResult, Turn, Usage } from "./types.ts";
@@ -112,7 +113,9 @@ export function createGenie(services: Services, planner?: Planner) {
 
     try {
       const pending = convo.pending;
-      if (pending && YES.test(message)) await confirm(pending);
+      const help = connectionHelp(message);
+      if (help) say(help); // a pending preview stays valid
+      else if (pending && YES.test(message)) await confirm(pending);
       else if (pending && NO.test(message) && message.trim().split(/\s+/).length <= 3) {
         convo.pending = null;
         say("Okay, I have not placed it. Your cart is unchanged.");
