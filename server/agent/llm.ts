@@ -83,6 +83,5 @@ export const llmPlanner: Planner = async (ctx) => {
       messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result.data).slice(0, 8000) });
     }
   }
-  ctx.say("I could not finish that. Could you say it another way?");
-  return total;
+  throw new Error("Model did not finish within 8 steps");
 };

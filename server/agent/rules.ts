@@ -67,6 +67,17 @@ export const rulePlanner: Planner = async (ctx) => {
     const r = await ctx.call("cancel_order", { order_id: latest.data.order_id });
     return reply(r.ok ? "Your order is cancelled." : r.data.error.message);
   }
+  if (/\busual\b/.test(p.text)) {
+    const last = await ctx.call("track_order", {});
+    if (!last.ok) return reply("You have no past orders yet. What would you like today?");
+    let first = true;
+    for (const item of last.data.items) {
+      const r = await ctx.call("add_to_cart", { dish_id: item.dish_id, quantity: item.qty, replace_cart: first });
+      if (!r.ok) return reply(r.data.error.message);
+      first = false;
+    }
+    return reply(`I added your last order from ${last.data.restaurant_name}.`);
+  }
   if (/make (it|that)/.test(p.text) && p.qty) {
     const { cart, target } = await editCart(ctx, p);
     if (!cart.items.length) return reply("Your cart is empty. Which dish would you like?");

@@ -73,20 +73,21 @@ Set `TEST_DATABASE_URL` to run the tests against a real Postgres.
 
 | Metric | Rule-based fallback | Language model |
 | --- | --- | --- |
-| Task success | 40/40 | 35/40 |
+| Task success | 40/40 | 38/40 |
 | Constraint violations | 0 | 0 |
-| Average tool calls | 3.0 | 2.8 |
-| Latency per intent (mean / p95) | 23 / 33 ms | 4.9 / 10.0 s |
-| Cost | $0 | free tier (311k tokens in, 3.5k out) |
+| Average tool calls | 3.0 | 2.6 |
+| Latency per intent (mean / p95) | 23 / 33 ms | 4.1 / 7.2 s |
+| Cost | $0 | free tier (307k tokens in, 3.2k out) |
 
 **Read the first column with care.** The fallback planner is a set of rules written while looking at these intents, so 40/40 shows the pipeline works end to end. It does not show how Genie handles unseen phrasing.
 
 Three intents cannot be met by the dataset (no "Spice House 7" in Bengaluru; no safe dessert under ₹150 in Mumbai or Hyderabad). There, success means saying so and adding nothing.
 
-The model column is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup, on 25 Dec. [`evals/results.md`](evals/results.md) holds this run and lists its five failures: four times no order preview was shown, and once something was added for a restaurant that does not exist.
+The model column is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup, on 27 Dec. [`evals/results.md`](evals/results.md) holds this run and lists its two failures, both requests where no order preview was shown. The same set scored 35/40 before the last prompt and agent fixes, so it has been tuned against and is not a clean measure of unseen requests.
 
 ### Failures found and fixed
 
+- On the live site, "swap the paneer for something less spicy" added one dish six times and kept the old one. Now a dish can be added only once per message, an unfinished turn restores the previous cart, and the prompt spells out how to swap.
 - The model asked "shall I add it?" instead of showing a preview, and answered English in Hinglish. The prompt now says to act, because the preview and the "yes" check make acting safe.
 - `gemini-flash-latest` was overloaded or timed out on every request. Genie now tries a list of models with a 20 s limit each.
 
@@ -106,7 +107,7 @@ The model column is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as bac
 | M5 Guardrails in code | Done |
 | M6 Evals | Done |
 | G1 Streaming and tool trace | Done |
-| G2 Preference memory | Partial: the model is told your most-ordered restaurant |
+| G2 Preference memory | Done: "my usual" repeats your most frequent order, with a suggestion chip |
 | G3 Live order tracking in chat | Done (SSE) |
 | Bonus: voice in and out | Built on the browser Web Speech API; not yet tried with a microphone |
 | Bonus: Hinglish | Partial: the model prompt supports it; the fallback knows a few words |

@@ -1,8 +1,9 @@
 import { ArrowDown, ArrowUp, Check, ChevronRight, Loader2, Mic, ShoppingBag, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CartLines, PreviewCard } from "../cart.tsx";
+import { api } from "../lib/api.ts";
 import { useStore, type Message, type Step } from "../store.tsx";
-import { cx, Drawer, rupees, Skeletons, Toggle } from "../ui.tsx";
+import { cx, Drawer, rupees, Skeletons, Toggle, useLoad } from "../ui.tsx";
 
 const LABELS: Record<string, string> = {
   search_restaurants: "Searching restaurants", get_menu: "Reading the menu", add_to_cart: "Updating your cart",
@@ -83,6 +84,11 @@ export default function Chat() {
   const meal = ((h) => (h < 11 ? "breakfast" : h < 16 ? "lunch" : h < 19 ? "snack" : "dinner"))(new Date().getHours());
   const suggestions = [`A spicy ${meal} under ₹300`, "Chicken biryani for two", "A dessert under ₹150", "Kuch halka khana chahiye"]
     .filter((s) => profile?.diet === "nonveg" || !s.includes("Chicken"));
+  const { data: past } = useLoad(api.orders, []);
+  const counts = new Map<string, number>();
+  for (const o of past ?? []) counts.set(o.restaurant_name, (counts.get(o.restaurant_name) ?? 0) + 1);
+  const favourite = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (favourite) suggestions.unshift(`Your usual from ${favourite}`);
   const lastPreview = messages?.findLastIndex((m) => m.preview || m.order) ?? -1;
 
   return (

@@ -170,6 +170,22 @@ describe("Genie", () => {
     expect((await say("yes")).order.total).toBeGreaterThan(2000);
   });
 
+  it("stops a looping model from stacking dishes, and restores the cart", async () => {
+    const { user } = await s.auth.evalUser({ city: "Delhi" });
+    const dish = openDish("Delhi", (d) => d.price < 300);
+    await s.orders.setItem(user, dish.id, 1, "set");
+    const other = s.catalog.dishes.find((d) => d.restaurant_id === dish.restaurant_id && d.id !== dish.id)!;
+    let refused = false;
+    const genie = createGenie(s, async (ctx) => {
+      await ctx.call("add_to_cart", { dish_id: other.id });
+      refused = !(await ctx.call("add_to_cart", { dish_id: other.id })).ok;
+      throw new Error("gave up");
+    });
+    await genie.chat(user, "loop", "swap it", () => {});
+    expect(refused).toBe(true);
+    expect((await s.orders.cart(user)).items.map((i) => [i.dish_id, i.qty])).toEqual([[dish.id, 1]]);
+  });
+
   it("asks when vague and never orders on a stray yes", async () => {
     const say = await talk({ city: "Delhi", diet: "veg" });
     expect((await say("something nice")).text).toMatch(/\?/);
