@@ -1,4 +1,4 @@
-import { Search, Star } from "lucide-react";
+import { Search, Star, Tag } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api.ts";
@@ -7,7 +7,7 @@ import { cx, Empty, ErrorState, Skeletons, Toggle, useLoad } from "../ui.tsx";
 const CUISINES = ["Biryani", "Chinese", "Desserts", "Healthy", "North Indian", "Seafood", "South Indian", "Street Food"];
 
 export default function Browse() {
-  const [f, setF] = useState({ q: "", cuisine: "", maxPrice: "", minRating: "", maxEta: "", veg: false, openNow: false });
+  const [f, setF] = useState({ q: "", cuisine: "", maxPrice: "", minRating: "", maxEta: "", veg: false, openNow: false, offers: false });
   const [query, setQuery] = useState(f);
   useEffect(() => { const t = setTimeout(() => setQuery(f), 300); return () => clearTimeout(t); }, [f]);
   const { data, error, loading, retry } = useLoad(
@@ -34,6 +34,7 @@ export default function Browse() {
         {select("maxEta", "Any delivery time", [["30", "Within 30 min"], ["45", "Within 45 min"], ["60", "Within 60 min"]])}
         <Toggle label="Veg only" checked={f.veg} onChange={(veg) => setF({ ...f, veg })} />
         <Toggle label="Open now" checked={f.openNow} onChange={(openNow) => setF({ ...f, openNow })} />
+        <Toggle label="Offers" checked={f.offers} onChange={(offers) => setF({ ...f, offers })} />
       </div>
 
       <div className={cx("mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3", loading && data && "opacity-60")}>
@@ -49,6 +50,7 @@ export default function Browse() {
               </div>
               <p className="text-sm text-muted">{r.cuisine} · {"₹".repeat(r.price_band)}</p>
               <p className="mt-3 text-sm">{r.is_open ? `${r.eta_minutes} min · ${r.distance_km} km` : "Closed, not taking orders"}</p>
+              {r.offer && <p className="mt-2 flex items-start gap-1.5 text-sm text-accent"><Tag className="mt-0.5 size-3.5 shrink-0" />{r.offer}</p>}
               <p className="mt-1 truncate text-sm text-muted">{r.matching_dishes?.map((d) => d.name).join(", ")}</p>
             </Link>
           ))}

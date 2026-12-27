@@ -1,4 +1,4 @@
-import { ShoppingBag } from "lucide-react";
+import { ShieldCheck, ShoppingBag, Tag } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, type Preview } from "./lib/api.ts";
@@ -24,10 +24,25 @@ export function CartLines() {
           </li>
         ))}
       </ul>
-      <div className="mt-2 flex justify-between border-t border-line pt-3 font-semibold"><span>Total</span><span>{rupees(cart.total)}</span></div>
+      <Bill subtotal={cart.subtotal} discount={cart.discount} total={cart.total} />
+      {cart.offer && <p className="mt-2 flex items-center gap-2 text-sm text-accent"><Tag className="size-4 shrink-0" />{cart.discount ? `Offer applied: ${cart.offer}` : cart.offer}</p>}
       <p className="mt-1 text-sm text-muted">Arrives in about {cart.eta_minutes} min</p>
       {cart.over_budget && <p className="mt-2 text-sm text-red-700 dark:text-red-400">Above your usual budget of {rupees(cart.budget)}.</p>}
     </>
+  );
+}
+
+export function Bill({ subtotal, discount, total }: { subtotal: number; discount: number; total: number }) {
+  return (
+    <div className="mt-3 border-t border-line pt-3">
+      {discount > 0 && (
+        <>
+          <div className="flex justify-between text-sm text-muted"><span>Items</span><span>{rupees(subtotal)}</span></div>
+          <div className="flex justify-between text-sm text-accent"><span>Offer discount</span><span>−{rupees(discount)}</span></div>
+        </>
+      )}
+      <div className="flex justify-between font-semibold"><span>To pay</span><span>{rupees(total)}</span></div>
+    </div>
   );
 }
 
@@ -35,6 +50,7 @@ export function CartLines() {
 export function PreviewCard({ preview, active, onConfirm, onChange, busy }:
   { preview: Preview; active: boolean; onConfirm: () => void; onChange: () => void; busy?: boolean }) {
   const left = useCountdown(preview.expires_at);
+  const { profile } = useStore();
   return (
     <div className="card mt-3 p-4">
       <p className="text-sm font-semibold">Order preview · {preview.restaurant_name}</p>
@@ -45,7 +61,13 @@ export function PreviewCard({ preview, active, onConfirm, onChange, busy }:
           </li>
         ))}
       </ul>
-      <div className="mt-3 flex justify-between border-t border-line pt-3 font-semibold"><span>Total</span><span>{rupees(preview.total)}</span></div>
+      <Bill subtotal={preview.subtotal} discount={preview.discount} total={preview.total} />
+      {profile && (
+        <p className="mt-2 flex items-center gap-2 text-sm text-muted">
+          <ShieldCheck className="size-4 shrink-0 text-accent" />
+          Checked for you: {profile.diet === "nonveg" ? "any diet" : profile.diet}{profile.allergens.length ? `, no ${profile.allergens.join(", ").replace("_", " ")}` : ""}
+        </p>
+      )}
       <p className="mt-1 text-sm text-muted">About {preview.eta_minutes} min to {preview.address}</p>
       {preview.warnings.map((w) => <p key={w} className="mt-2 rounded-lg border border-red-700/40 px-3 py-2 text-sm text-red-700 dark:text-red-400">{w}</p>)}
       {active && (

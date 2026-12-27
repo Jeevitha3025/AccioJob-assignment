@@ -80,10 +80,10 @@ export function createApp(services: Services) {
   const flag = z.enum(["true", "false"]).transform((v) => v === "true").optional();
   const num = z.coerce.number().positive().optional();
   api.get("/restaurants", (req, res) => {
-    const f = z.object({ q: z.string().max(80).optional(), cuisine: z.string().optional(), veg: flag, openNow: flag, maxPrice: num, minRating: num, maxEta: num }).parse(req.query);
+    const f = z.object({ q: z.string().max(80).optional(), cuisine: z.string().optional(), veg: flag, openNow: flag, offers: flag, maxPrice: num, minRating: num, maxEta: num }).parse(req.query);
     res.json(catalog.search(me(res), {
       query: f.q, cuisine: f.cuisine, veg: f.veg, max_price: f.maxPrice, min_rating: f.minRating,
-      max_eta_minutes: f.maxEta, include_closed: !f.openNow, limit: 20,
+      max_eta_minutes: f.maxEta, include_closed: !f.openNow, has_offer: f.offers, limit: 20,
     }));
   });
   api.get("/restaurants/:id/menu", (req, res) => void res.json(catalog.menu(me(res), req.params.id)));
@@ -113,6 +113,8 @@ export function createApp(services: Services) {
   });
   api.get("/orders/:id", async (req, res) => void res.json(await orders.get(me(res), req.params.id)));
   api.post("/orders/:id/cancel", async (req, res) => void res.json(await orders.cancel(me(res), req.params.id)));
+
+  api.post("/orders/:id/advance", async (req, res) => void res.json(await orders.advance(me(res), req.params.id)));
 
   api.post("/mcp-token", async (req, res) => {
     const base = config.publicUrl ?? `${req.protocol}://${req.get("host")}`;

@@ -63,7 +63,7 @@ function useStoreValue() {
   }, [cart, toast]);
 
   const send = useCallback(async (text: string, onReply?: (reply: string) => void) => {
-    if (!text.trim() || sending) return;
+    if (!text.trim()) return;
     setSending(true);
     const reply: Message = { role: "assistant", text: "", steps: [] };
     setMessages((m) => [...(m ?? []), { role: "user", text, steps: [] }, reply]);
@@ -90,7 +90,8 @@ function useStoreValue() {
     } finally {
       setSending(false);
     }
-  }, [conversation, sending, toast]);
+    return current;
+  }, [conversation, toast]);
 
   return { profile, setProfile, cart, setCart, messages, send, sending, changeQty, pendingDish, toast, toasts };
 }

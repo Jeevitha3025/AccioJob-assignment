@@ -8,19 +8,19 @@ export interface MenuDish {
 }
 export interface Restaurant {
   restaurant_id: string; name: string; cuisine: string; rating: number; is_open: boolean; distance_km: number;
-  price_band: number; open_hours: string; description: string; eta_minutes?: number; matching_dishes?: MenuDish[];
+  price_band: number; open_hours: string; description: string; offer: string | null; eta_minutes?: number; matching_dishes?: MenuDish[];
 }
 export interface Line { dish_id: string; name: string; qty: number; price: number; line_total: number; veg_type: MenuDish["veg_type"] }
 export interface Cart {
   restaurant_id: string | null; restaurant_name: string | null; items: Line[]; total: number; eta_minutes: number | null;
-  over_budget: boolean; budget: number;
+  over_budget: boolean; budget: number; subtotal: number; discount: number; offer: string | null;
 }
 export interface Preview extends Cart {
   confirmation_id: string; expires_at: string; address: string; requires_extra_confirmation: boolean; warnings: string[];
 }
 export interface Order {
   order_id: string; restaurant_name: string; items: Line[]; total: number; status: string; eta_minutes: number;
-  address: string; created_at: string;
+  address: string; created_at: string; subtotal: number; discount: number; delivers_at: string; duration_seconds: number;
 }
 
 export class ApiError extends Error {
@@ -79,6 +79,8 @@ export const api = {
   orders: () => json<Order[]>("/orders"),
   order: (id: string) => json<Order>(`/orders/${id}`),
   cancel: (id: string) => json<Order>(`/orders/${id}/cancel`, "POST"),
+  advance: (id: string) => json<Order>(`/orders/${id}/advance`, "POST"),
+  demoToken: (profile: object) => json<{ token: string }>("/eval/token", "POST", profile),
   mcpToken: () => json<{ url: string; token: string }>("/mcp-token", "POST"),
   history: (id: string) => json<{ role: "user" | "assistant"; text: string }[]>(`/chat/${id}`),
   chat: async (conversationId: string, message: string, onEvent: (e: any) => void) =>

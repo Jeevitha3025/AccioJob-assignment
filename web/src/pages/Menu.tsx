@@ -1,4 +1,4 @@
-import { ArrowLeft, Flame } from "lucide-react";
+import { ArrowLeft, Flame, Tag } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api.ts";
@@ -20,6 +20,7 @@ export default function Menu() {
           <h1 className="text-2xl font-semibold tracking-tight">{r.name}</h1>
           <p className="mt-1 text-sm text-muted">{r.cuisine} · {r.rating} rating · {r.distance_km} km · {r.open_hours}</p>
           <p className="mt-1 text-sm text-muted">{r.description}</p>
+          {r.offer && <p className="card mt-3 flex items-center gap-2 p-3 text-sm text-accent"><Tag className="size-4 shrink-0" />{r.offer}</p>}
           {!r.is_open && <p className="card mt-3 p-3 text-sm">This restaurant is closed and cannot take orders.</p>}
           <Toggle label="Only dishes safe for me" checked={safeOnly} onChange={setSafeOnly} />
         </header>

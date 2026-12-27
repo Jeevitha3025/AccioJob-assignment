@@ -114,6 +114,18 @@ describe("MCP server", () => {
     expect((await me.call("cancel_order", { order_id: placed.data.order_id })).data.status).toBe("CANCELLED");
   });
 
+  it("applies offers without weakening the large-order check, and counts down", async () => {
+    const { call } = await connect({ city: "Pune" });
+    const offered = openDish("Pune", (d) => d.price > 300 && Number(d.restaurant_id.slice(1)) % 2 === 1);
+    const one = (await call("add_to_cart", { dish_id: offered.id })).data;
+    expect(one.total).toBe(one.subtotal - one.discount);
+    expect(one.discount).toBeGreaterThan(0);
+    const p = (await call("preview_order")).data;
+    const { data } = await call("place_order", { confirmation_id: p.confirmation_id });
+    expect(data.total).toBe(p.total);
+    expect(data.minutes_left).toBeGreaterThan(0);
+  });
+
   it("needs a second confirmation above ₹2,000", async () => {
     const { call } = await connect({ city: "Pune" });
     const dish = openDish("Pune", (d) => d.price > 300);

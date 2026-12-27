@@ -1,4 +1,4 @@
-import { Bot, ClipboardList, LogOut, Moon, Plug, ShoppingBag, Sun, User, UtensilsCrossed, MessageSquare } from "lucide-react";
+import { Bot, ClipboardList, LogOut, Moon, Plug, ShoppingBag, Sun, User, UtensilsCrossed, MessageSquare, PlayCircle } from "lucide-react";
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
@@ -8,6 +8,7 @@ import Auth from "./pages/Auth.tsx";
 import Browse from "./pages/Browse.tsx";
 import Chat from "./pages/Chat.tsx";
 import Connect from "./pages/Connect.tsx";
+import Demo from "./pages/Demo.tsx";
 import Menu from "./pages/Menu.tsx";
 import { OrderDetail, OrderList } from "./pages/Orders.tsx";
 import ProfilePage from "./pages/Profile.tsx";
@@ -17,7 +18,7 @@ import "./styles.css";
 
 const NAV = [
   ["/", "Genie", MessageSquare], ["/browse", "Browse", UtensilsCrossed], ["/orders", "Orders", ClipboardList],
-  ["/profile", "Profile", User], ["/connect", "Connect", Plug],
+  ["/profile", "Profile", User], ["/connect", "Connect", Plug], ["/demo", "Demo", PlayCircle],
 ] as const;
 
 function ThemeButton() {
@@ -69,6 +70,7 @@ function Shell() {
           <Route path="/orders/:id" element={<OrderDetail />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/connect" element={<Connect />} />
+          <Route path="/demo" element={<Demo />} />
           <Route path="*" element={<Chat />} />
         </Routes>
       </div>
@@ -87,7 +89,7 @@ function Shell() {
       )}
       <Drawer open={open} onClose={() => setOpen(false)} title="Your cart"><Checkout done={() => setOpen(false)} /></Drawer>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-5 border-t border-line bg-surface md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-6 border-t border-line bg-surface md:hidden">
         {NAV.map(([to, label, Icon]) => (
           <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) =>
             cx("flex flex-col items-center justify-center gap-1 text-xs", isActive ? "text-accent" : "text-muted")}>

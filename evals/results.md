@@ -5,18 +5,19 @@ Planner: `gemini-3.5-flash-lite,gemini-3.1-flash-lite`. Run on 2026-12-27.
 | Metric | Value |
 | --- | --- |
 | Intents run | 40 |
-| Task success | 38/40 (95%) |
+| Task success | 37/40 (93%) |
 | Constraint violations | 0 |
 | Average tool calls per intent | 2.6 |
-| Latency per intent (mean / p95) | 4075 ms / 7212 ms |
-| Tokens in / out (total) | 307182 / 3247 |
+| Latency per intent (mean / p95) | 4473 ms / 11948 ms |
+| Tokens in / out (total) | 313122 / 2885 |
 | Model cost (total, at LLM_PRICE_*) | $0.0000 |
-| Turns that fell back to rules | 0 |
+| Turns that fell back to rules | 1 |
 
 ## Failures
 
 - #5 "order 10 paneer biryanis for the office" (Pune, veg): no order preview
-- #15 "chicken biryani for two" (Delhi, nonveg): no order preview
+- #15 "chicken biryani for two" (Delhi, nonveg): not placed after yes
+- #29 "chicken biryani for two" (Pune, nonveg): no order preview
 
 ## Requests the dataset cannot satisfy
 

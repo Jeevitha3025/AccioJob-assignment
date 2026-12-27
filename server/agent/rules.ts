@@ -40,7 +40,8 @@ export function parse(message: string) {
     maxSpice: /less spicy|not spicy|no spice|mild/.test(text) ? 2 : undefined,
     veg: /\bveg\b|vegetarian/.test(text) ? true : undefined,
     light: /\blight\b|halka/.test(text),
-    generic: /\b(food|lunch|dinner|meal|khana|jain|gluten|usual|hungry)\b/.test(text),
+    generic: /\b(food|lunch|dinner|meal|khana|jain|gluten|usual|hungry|offers?|discounts?|deals?)\b/.test(text),
+    offer: /\b(offers?|discounts?|deals?)\b/.test(text) || undefined,
   };
 }
 
@@ -114,7 +115,7 @@ export const rulePlanner: Planner = async (ctx) => {
   const filters = {
     query: p.restaurant ?? (p.dish || undefined), category: p.dish || p.restaurant ? undefined : p.category,
     veg: p.veg, max_price: p.maxPrice ? Math.floor(p.maxPrice / qty) : undefined,
-    max_eta_minutes: p.maxEta, min_spice: p.minSpice, max_spice: p.maxSpice, limit: 20,
+    has_offer: p.offer, max_eta_minutes: p.maxEta, min_spice: p.minSpice, max_spice: p.maxSpice, limit: 20,
   };
   let found = (await ctx.call("search_restaurants", filters)).data.restaurants ?? [];
   if (p.restaurant) found = found.filter((r: any) => r.name.toLowerCase() === p.restaurant);

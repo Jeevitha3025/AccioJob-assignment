@@ -3,17 +3,17 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root { --bg: #f7f6f4; --surface: #ffffff; --line: #e6e3de; --ink: #191919; --muted: #6b6862; --soft: #f1efec; }
-.dark { --bg: #131313; --surface: #1c1c1c; --line: #2f2f2f; --ink: #ededed; --muted: #9a9a9a; --soft: #262626; color-scheme: dark; }
+:root { --bg: #f7f6f4; --surface: #ffffff; --line: #e6e3de; --ink: #191919; --muted: #6b6862; --soft: #f1efec; --accent: #0f7b4f; --accent-hover: #0b6541; }
+.dark { --bg: #131313; --surface: #1c1c1c; --line: #2f2f2f; --ink: #ededed; --muted: #9a9a9a; --soft: #262626; --accent: #1f9d6a; --accent-hover: #188458; color-scheme: dark; }
 
 @theme inline {
   --color-bg: var(--bg); --color-surface: var(--surface); --color-line: var(--line); --color-ink: var(--ink);
-  --color-muted: var(--muted); --color-soft: var(--soft); --color-accent: #e8590c; --color-accent-hover: #cf4f09;
+  --color-muted: var(--muted); --color-soft: var(--soft); --color-accent: var(--accent); --color-accent-hover: var(--accent-hover);
   --font-sans: "Inter Variable", system-ui, sans-serif;
 }
 
 body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-:focus-visible { outline: 2px solid #e8590c; outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 @utility card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 @utility field {

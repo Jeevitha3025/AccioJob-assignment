@@ -1,12 +1,37 @@
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft, Check, FastForward } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api } from "../lib/api.ts";
+import { Bill } from "../cart.tsx";
+import { api, type Order } from "../lib/api.ts";
 import { useStore } from "../store.tsx";
 import { Button, cx, Empty, ErrorState, rupees, Skeletons, useLoad, VegMark } from "../ui.tsx";
 
 const STAGES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
 const label = (s: string) => s[0] + s.slice(1).toLowerCase().replaceAll("_", " ");
+
+/** Minutes left, ticking like a delivery app. Seconds move at the simulator's speed. */
+function Arrival({ order }: { order: Order }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, []);
+  const share = Math.max(0, Math.min(1, (new Date(order.delivers_at).getTime() - now) / (order.duration_seconds * 1000)));
+  const seconds = Math.round(order.eta_minutes * 60 * share);
+  return (
+    <div className="card mt-4 p-4">
+      <p className="text-sm text-muted">{seconds ? "Arriving in" : "Arriving any moment"}</p>
+      <p className="text-3xl font-semibold tabular-nums">
+        {Math.floor(seconds / 60)}<span className="text-base font-normal text-muted"> min </span>
+        {String(seconds % 60).padStart(2, "0")}<span className="text-base font-normal text-muted"> sec</span>
+      </p>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={Math.round((1 - share) * 100)}>
+        <div className="h-full bg-accent transition-[width] duration-500" style={{ width: `${(1 - share) * 100}%` }} />
+      </div>
+      <p className="mt-2 text-xs text-muted">Demo speed: the simulator delivers in about {Math.round(order.duration_seconds)} seconds.</p>
+    </div>
+  );
+}
 
 export function OrderList() {
   const { data, error, retry } = useLoad(api.orders, []);
@@ -49,6 +74,14 @@ export function OrderDetail() {
         <>
           <h1 className="mt-3 text-2xl font-semibold tracking-tight">{o.restaurant_name}</h1>
           <p className="text-sm text-muted">{o.order_id}</p>
+          {o.status !== "DELIVERED" && o.status !== "CANCELLED" && (
+            <>
+              <Arrival order={o} />
+              <Button variant="secondary" className="mt-3" onClick={() => api.advance(o.order_id).then(setData, (e) => toast(e.message))}>
+                <FastForward className="size-4" />Demo: skip to next stage
+              </Button>
+            </>
+          )}
           <div className="card mt-4 p-4">
             {o.status === "CANCELLED" ? <p className="font-medium">This order was cancelled.</p> : (
               <ol>
@@ -70,7 +103,7 @@ export function OrderDetail() {
             <ul className="space-y-2 text-sm">
               {o.items.map((i) => <li key={i.dish_id} className="flex items-center gap-2"><VegMark type={i.veg_type} /><span className="flex-1">{i.qty} × {i.name}</span>{rupees(i.line_total)}</li>)}
             </ul>
-            <div className="mt-3 flex justify-between border-t border-line pt-3 font-semibold"><span>Total</span><span>{rupees(o.total)}</span></div>
+            <Bill subtotal={o.subtotal} discount={o.discount} total={o.total} />
             <p className="mt-2 text-sm text-muted">Delivering to {o.address} · estimated {o.eta_minutes} min</p>
           </div>
           {(o.status === "PLACED" || o.status === "ACCEPTED") && (

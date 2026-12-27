@@ -24,6 +24,10 @@ Open http://localhost:3000. With no `DATABASE_URL` it uses an embedded Postgres 
 
 For development, run `npm run dev` and `npm run dev:web` in two terminals.
 
+## Try the demo
+
+On the login screen choose **Try the demo without signing up** for a private guest account. The **Demo** page then runs five scenarios through the real agent: an order with a follow-up edit, allergen and diet traps, a large order, an offer, and a restaurant with hidden instructions.
+
 ## Test login
 
 | Email | Password | Profile |
@@ -46,7 +50,7 @@ npx @modelcontextprotocol/inspector --cli https://twiggy-genie-tcym.onrender.com
 
 | Tool | Main arguments |
 | --- | --- |
-| `search_restaurants` | `query`, `category`, `cuisine`, `veg`, `max_price`, `min_rating`, `max_eta_minutes`, `min_spice`, `max_spice` |
+| `search_restaurants` | `has_offer`, `query`, `category`, `cuisine`, `veg`, `max_price`, `min_rating`, `max_eta_minutes`, `min_spice`, `max_spice` |
 | `get_menu` | `restaurant_id` |
 | `add_to_cart` | `dish_id`, `quantity`, `mode` (`add` or `set`), `replace_cart` |
 | `view_cart` | none |
@@ -73,17 +77,17 @@ Set `TEST_DATABASE_URL` to run the tests against a real Postgres.
 
 | Metric | Rule-based fallback | Language model |
 | --- | --- | --- |
-| Task success | 40/40 | 38/40 |
+| Task success | 40/40 | 37/40 |
 | Constraint violations | 0 | 0 |
 | Average tool calls | 3.0 | 2.6 |
-| Latency per intent (mean / p95) | 23 / 33 ms | 4.1 / 7.2 s |
-| Cost | $0 | free tier (307k tokens in, 3.2k out) |
+| Latency per intent (mean / p95) | 23 / 33 ms | 4.5 / 11.9 s |
+| Cost | $0 | free tier (313k tokens in, 2.9k out) |
 
 **Read the first column with care.** The fallback planner is a set of rules written while looking at these intents, so 40/40 shows the pipeline works end to end. It does not show how Genie handles unseen phrasing.
 
 Three intents cannot be met by the dataset (no "Spice House 7" in Bengaluru; no safe dessert under ₹150 in Mumbai or Hyderabad). There, success means saying so and adding nothing.
 
-The model column is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup, on 27 Dec. [`evals/results.md`](evals/results.md) holds this run and lists its two failures, both requests where no order preview was shown. The same set scored 35/40 before the last prompt and agent fixes, so it has been tuned against and is not a clean measure of unseen requests.
+The model column is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup, on 27 Dec. [`evals/results.md`](evals/results.md) holds this run and lists its three failures, all "chicken biryani for two" or "paneer biryani" requests in cities that have no such dish. Runs of this set have scored 35, 38 and 37 out of 40, so expect a few points of variation. It has also been tuned against, so it is not a clean measure of unseen requests. One turn in this run exceeded the step limit and left the cart unchanged.
 
 ### Failures found and fixed
 
@@ -95,6 +99,10 @@ The model column is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as bac
 - "th**at** arrives in 30 minutes" matched the "from/at restaurant name" pattern.
 - `search_restaurants` returned fields its output schema did not declare, so MCP clients rejected every result.
 - Sample intent 5 asks for paneer biryani in Pune, where there is none. Genie now says so and offers the closest safe dish, still behind both confirmations.
+
+## Offers
+
+The dataset has no discounts, so offers are our own addition: every other restaurant has one of three fixed offers (`server/offers.ts`). The discount applies automatically. The ₹2,000 second confirmation uses the price **before** discount, so an offer cannot move a large order under the limit.
 
 ## Feature status
 
@@ -112,6 +120,7 @@ The model column is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as bac
 | Bonus: voice in and out | Built on the browser Web Speech API; not yet tried with a microphone |
 | Bonus: Hinglish | Partial: the model prompt supports it; the fallback knows a few words |
 | Bonus: time-of-day suggestions | Done |
+| Extra: offers, arrival countdown, guided MCP setup, demo scenarios | Done |
 
 ## Deploy
 

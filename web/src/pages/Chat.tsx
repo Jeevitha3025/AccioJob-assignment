@@ -1,5 +1,7 @@
 import { ArrowDown, ArrowUp, Check, ChevronRight, Loader2, Mic, ShoppingBag, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import type { Scenario } from "./Demo.tsx";
 import { CartLines, PreviewCard } from "../cart.tsx";
 import { api } from "../lib/api.ts";
 import { useStore, type Message, type Step } from "../store.tsx";
@@ -60,8 +62,28 @@ export default function Chat() {
 
   const toBottom = () => scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
   useEffect(() => { if (atBottom) toBottom(); }, [messages]);
+  const location = useLocation();
+  const played = useRef("");
+  useEffect(() => {
+    // A demo scenario hands its steps over through router state; play them once.
+    const scenario = location.state?.scenario as Scenario | undefined;
+    if (!scenario || !messages || played.current === location.key) return;
+    played.current = location.key;
+    window.history.replaceState({ ...window.history.state, usr: null }, ""); // a reload must not replay it
+    void play(scenario);
+  }, [location.key, messages !== undefined]);
+  async function play({ steps }: Scenario) {
+    let previewed = false;
+    for (const step of steps) {
+      if (step === "yes" && !previewed) break;
+      const reply = await send(step);
+      previewed ||= !!reply?.preview;
+      await new Promise((r) => setTimeout(r, 1800));
+    }
+  }
 
   const submit = (text: string) => {
+    if (sending) return;
     setDraft("");
     setAtBottom(true);
     void send(text, (reply) => {
@@ -127,12 +149,12 @@ export default function Chat() {
 
         <form className="border-t border-line bg-surface p-3" onSubmit={(e) => { e.preventDefault(); submit(draft); }}>
           <div className="mx-auto flex max-w-2xl gap-2">
+            <input ref={input} className="field" value={draft} maxLength={1000} onChange={(e) => setDraft(e.target.value)}
+              placeholder={listening ? "Listening…" : "Order in English or Hinglish"} aria-label="Message Genie" />
             <button type="button" aria-label="Speak your order" aria-pressed={listening} onClick={listen}
               className={cx("grid size-10 shrink-0 place-items-center rounded-lg border", listening ? "border-accent text-accent" : "border-line")}>
               <Mic className="size-4" />
             </button>
-            <input ref={input} className="field" value={draft} maxLength={1000} onChange={(e) => setDraft(e.target.value)}
-              placeholder={listening ? "Listening…" : "Order in English or Hinglish"} aria-label="Message Genie" />
             <button aria-label="Send" disabled={sending || !draft.trim()} className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-white disabled:opacity-50">
               {sending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
             </button>

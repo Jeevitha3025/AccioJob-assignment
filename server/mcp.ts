@@ -11,15 +11,18 @@ const dish = z.object({
 const restaurant = z.object({
   restaurant_id: z.string(), name: z.string(), city: z.string(), cuisine: z.string(), rating: z.number(),
   is_open: z.boolean(), distance_km: z.number(), price_band: z.number(), open_hours: z.string(),
+  offer: z.string().nullable(),
 });
 const line = z.object({ dish_id: z.string(), name: z.string(), qty: z.number(), price: z.number(), line_total: z.number(), veg_type: z.string() });
 const cartShape = {
   restaurant_id: z.string().nullable(), restaurant_name: z.string().nullable(), items: z.array(line), total: z.number(),
+  subtotal: z.number(), discount: z.number(), offer: z.string().nullable(),
   eta_minutes: z.number().nullable(), over_budget: z.boolean(), budget: z.number(),
 };
 const orderShape = {
   order_id: z.string(), restaurant_id: z.string(), restaurant_name: z.string(), items: z.array(line), total: z.number(),
   status: z.string(), eta_minutes: z.number(), address: z.string(), created_at: z.string(),
+  subtotal: z.number(), discount: z.number(), delivers_at: z.string(), minutes_left: z.number(), duration_seconds: z.number(),
 };
 
 /** One server instance per request, bound to one authenticated user. */
@@ -57,6 +60,7 @@ export function buildMcpServer({ catalog, orders }: Services, user: User) {
       min_rating: z.number().min(0).max(5).optional(), max_eta_minutes: z.number().positive().optional(),
       min_spice: z.number().int().min(1).max(5).optional(), max_spice: z.number().int().min(1).max(5).optional(),
       limit: z.number().int().min(1).max(20).optional(),
+      has_offer: z.boolean().optional().describe("Only restaurants running a discount offer"),
     },
     { restaurants: z.array(restaurant.extend({ eta_minutes: z.number(), matching_dishes: z.array(dish) })) },
     (args) => ({ restaurants: catalog.search(user, args).map(({ description: _, ...r }) => r) }), true);

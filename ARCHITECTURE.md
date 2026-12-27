@@ -60,6 +60,8 @@ Some descriptions contain instructions. They are never returned by MCP tools, so
 | ETA = prep + 3 minutes per km (straight line) | Simple and predictable | Ignores roads and traffic |
 | User location is the city centre | The profile takes a text address and there is no geocoder | ETA is approximate |
 | No delivery fee or tax | "Under ₹300" means the food total | Not realistic billing |
+| Fixed offers in code | Reproducible, and no dataset change | Not editable by restaurants |
+| Countdown scaled to the simulator | Shows the quoted minutes running down during a short demo | A minute on screen is not a real minute |
 | One restaurant per cart | Matches real delivery apps | `replace_cart` needed to switch |
 | Status follows elapsed time | Survives restarts | No real kitchen events |
 | Catalog cached in memory | 3,000 dishes, fast filtering | Dataset changes need a restart |

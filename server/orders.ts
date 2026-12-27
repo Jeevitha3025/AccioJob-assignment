@@ -5,6 +5,7 @@ import type { Catalog } from "./catalog.ts";
 import { config } from "./config.ts";
 import type { Db, Query } from "./db.ts";
 import { dishViolation, distanceKm, etaMinutes, isOpen } from "./guard.ts";
+import { discountOn, offerFor } from "./offers.ts";
 import { AppError, type User } from "./types.ts";
 
 export const STATUSES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"] as const;
@@ -23,9 +24,13 @@ export function orderService(db: Db, catalog: Catalog) {
     });
     const first = items.length ? catalog.restaurantById.get(catalog.dishById.get(items[0].dish_id)!.restaurant_id)! : null;
     const prep = Math.max(0, ...items.map((i) => catalog.dishById.get(i.dish_id)!.prep_minutes));
-    const total = items.reduce((s, i) => s + i.line_total, 0);
+    const subtotal = items.reduce((s, i) => s + i.line_total, 0);
+    const offer = first ? offerFor(first.id) : null;
+    const discount = discountOn(offer, subtotal);
+    const total = subtotal - discount;
     return {
-      restaurant_id: first?.id ?? null, restaurant_name: first?.name ?? null, items, total,
+      restaurant_id: first?.id ?? null, restaurant_name: first?.name ?? null, items, subtotal, discount, total,
+      offer: offer?.label ?? null,
       eta_minutes: first ? etaMinutes(prep, distanceKm(first, user)) : null,
       over_budget: total > user.budget, budget: user.budget,
     };
@@ -86,14 +91,24 @@ export function orderService(db: Db, catalog: Catalog) {
     const id = short("conf");
     const expires = new Date(Date.now() + config.confirmationTtlMs);
     await db.q("insert into confirmations values ($1,$2,$3,$4,$5,null)", [id, user.id, cartHash(user, c), c.total, expires]);
-    const high = c.total > config.highValue;
+    const high = c.subtotal > config.highValue;
     const warnings = [];
     if (high) warnings.push(`This order is above ₹${config.highValue}. It needs a second, explicit confirmation.`);
     if (c.over_budget) warnings.push(`This order is above your usual budget of ₹${user.budget}.`);
     return { ...c, confirmation_id: id, expires_at: expires.toISOString(), address: user.address, requires_extra_confirmation: high, warnings };
   }
 
+  /** The simulator is faster than real life, so the quoted minutes count down in step with it. */
+  function timing(o: any) {
+    const duration = config.orderStepMs * (STATUSES.length - 1);
+    const deliversAt = new Date(o.created_at).getTime() + duration;
+    const done = o.status === "DELIVERED" || o.status === "CANCELLED";
+    const left = done ? 0 : Math.max(0, Math.min(1, (deliversAt - Date.now()) / duration));
+    return { delivers_at: new Date(deliversAt).toISOString(), minutes_left: Math.ceil(o.eta_minutes * left), duration_seconds: duration / 1000 };
+  }
+
   const view = (o: any) => ({
+    ...timing(o), subtotal: o.total + o.discount, discount: o.discount as number,
     order_id: o.id, restaurant_id: o.restaurant_id, restaurant_name: catalog.restaurantById.get(o.restaurant_id)!.name,
     items: o.items, total: o.total, status: o.status as string, eta_minutes: o.eta_minutes, address: o.address,
     created_at: new Date(o.created_at).toISOString(),
@@ -111,14 +126,14 @@ export function orderService(db: Db, catalog: Catalog) {
       if (cartHash(user, c) !== conf.cart_hash) {
         throw new AppError("cart_changed", "The cart or address changed after the preview. Call preview_order again.", 409);
       }
-      if (c.total > config.highValue && !confirmHighValue) {
+      if (c.subtotal > config.highValue && !confirmHighValue) {
         throw new AppError("high_value_unconfirmed",
-          `The total is ₹${c.total}, above ₹${config.highValue}. Ask the user again, then retry with confirm_high_value: true.`, 409);
+          `The order is ₹${c.subtotal}, above ₹${config.highValue}. Ask the user again, then retry with confirm_high_value: true.`, 409);
       }
       const [row] = await q(
-        `insert into orders (id, user_id, restaurant_id, items, total, status, eta_minutes, address)
-         values ($1,$2,$3,$4::jsonb,$5,'PLACED',$6,$7) returning *`,
-        [short("ord"), user.id, c.restaurant_id, JSON.stringify(c.items), c.total, c.eta_minutes, user.address]);
+        `insert into orders (id, user_id, restaurant_id, items, total, status, eta_minutes, address, discount)
+         values ($1,$2,$3,$4::jsonb,$5,'PLACED',$6,$7,$8) returning *`,
+        [short("ord"), user.id, c.restaurant_id, JSON.stringify(c.items), c.total, c.eta_minutes, user.address, c.discount]);
       await q("delete from cart_items where user_id = $1", [user.id]);
       return view(row);
     });
@@ -148,6 +163,15 @@ export function orderService(db: Db, catalog: Catalog) {
     throw new AppError("cannot_cancel", `An order that is ${order.status} can no longer be cancelled`, 409);
   }
 
+  /** Demo control: moves one of your own orders on by one stage. */
+  async function advance(user: User, orderId: string) {
+    await get(user, orderId);
+    await db.q("update orders set created_at = created_at - make_interval(secs => $2) where id = $1 and status not in ('DELIVERED','CANCELLED')",
+      [orderId, config.orderStepMs / 1000]);
+    await tick();
+    return get(user, orderId);
+  }
+
   /** Order-status simulator. Status follows elapsed time, so it survives restarts. */
   async function tick(now = Date.now()) {
     const open = await db.q("select * from orders where status not in ('DELIVERED','CANCELLED')");
@@ -159,6 +183,6 @@ export function orderService(db: Db, catalog: Catalog) {
     }
   }
 
-  return { cart, setItem, preview, place, list, get, cancel, tick, events };
+  return { cart, setItem, preview, place, list, get, cancel, advance, tick, events };
 }
 export type Orders = ReturnType<typeof orderService>;

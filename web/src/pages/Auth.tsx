@@ -23,6 +23,16 @@ export default function Auth() {
       setBusy(false);
     }
   };
+  const tryDemo = async () => {
+    setBusy(true);
+    try {
+      session.token = (await api.demoToken({ name: "Guest", address: "12 MG Road", city: "Bengaluru", diet: "veg", allergens: ["peanut"], budget: 500 })).token;
+      location.assign("/demo");
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
   const field = (key: keyof typeof f, label: string, type = "text", extra: object = {}) => (
     <label className="block text-sm font-medium">{label}
       <input className="field mt-1" type={type} required value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })} {...extra} />
@@ -50,6 +60,8 @@ export default function Auth() {
         {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
         <Button className="w-full" busy={busy}>{signup ? "Create account" : "Log in"}</Button>
       </form>
+      <Button variant="secondary" className="mt-3 w-full" busy={busy} onClick={tryDemo}>Try the demo without signing up</Button>
+      <p className="mt-2 text-center text-xs text-muted">A private guest account: vegetarian, peanut allergy, Bengaluru.</p>
     </main>
   );
 }

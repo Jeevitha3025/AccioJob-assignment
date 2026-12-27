@@ -39,6 +39,7 @@ create table if not exists orders (
   status text not null, eta_minutes int not null, address text not null,
   created_at timestamptz not null default now());
 create index if not exists orders_user on orders(user_id, created_at desc);
+alter table orders add column if not exists discount int not null default 0;
 create table if not exists conversations (
   user_id int not null references users(id) on delete cascade, id text not null, data jsonb not null,
   primary key (user_id, id));

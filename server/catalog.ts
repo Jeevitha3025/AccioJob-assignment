@@ -1,5 +1,6 @@
 import type { Db } from "./db.ts";
 import { dishViolation, distanceKm, etaMinutes, isOpen, safeDescription } from "./guard.ts";
+import { offerFor } from "./offers.ts";
 import { AppError, type Dish, type Restaurant, type User } from "./types.ts";
 
 const CATEGORIES: [string, RegExp][] = [
@@ -16,7 +17,7 @@ export const categoriesOf = (name: string) => CATEGORIES.filter(([, re]) => re.t
 
 export interface Filters {
   query?: string; category?: string; cuisine?: string; veg?: boolean; max_price?: number; min_rating?: number;
-  max_eta_minutes?: number; min_spice?: number; max_spice?: number; include_closed?: boolean; limit?: number;
+  max_eta_minutes?: number; min_spice?: number; max_spice?: number; include_closed?: boolean; has_offer?: boolean; limit?: number;
 }
 
 export async function loadCatalog(db: Db) {
@@ -32,7 +33,7 @@ export async function loadCatalog(db: Db) {
     return {
       restaurant_id: r.id, name: r.name, city: r.city, cuisine: r.cuisine, rating: r.rating, price_band: r.price_band,
       is_open: isOpen(r), open_hours: r.open_hours, distance_km: Math.round(km * 10) / 10,
-      description: safeDescription(r.description),
+      description: safeDescription(r.description), offer: offerFor(r.id)?.label ?? null,
     };
   }
   function dishView(d: Dish, r: Restaurant, user: User) {
@@ -53,6 +54,7 @@ export async function loadCatalog(db: Db) {
       if (r.city !== user.city || (!f.include_closed && !isOpen(r))) continue;
       if (f.cuisine && r.cuisine.toLowerCase() !== f.cuisine.toLowerCase()) continue;
       if (f.min_rating && r.rating < f.min_rating) continue;
+      if (f.has_offer && !offerFor(r.id)) continue;
       const nameMatch = words.length > 0 && has(r.name);
       const matching = (byRestaurant.get(r.id) ?? [])
         .filter((d) => !dishViolation(d, user))
