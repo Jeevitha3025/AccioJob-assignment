@@ -25,7 +25,8 @@ One process serves everything. Genie talks to the same `McpServer` as external c
 | `cart_items` | One row per user and dish |
 | `confirmations` | Id, user, cart hash, total, expiry, used time |
 | `orders` | Snapshot of items, total, address and status |
-| `conversations` | Recent turns and the pending preview |
+| `conversations` | Recent turns, the pending preview and last-used time, one row per chat |
+| `groups`, `group_items` | A shared order: host, restaurant, and each friend's dishes |
 
 Every cart, order, confirmation and conversation query is filtered by the user id taken from the token.
 
@@ -47,6 +48,12 @@ An external MCP client is different: the server cannot see whether its human sai
 ## Ask or act
 
 With a model, the system prompt says to ask one question only when there is no dish, cuisine, meal or constraint to go on. "Make it two" with an empty cart is also a question. The fallback applies the same test in code. Acting is cheap to undo because nothing is ordered without a yes.
+
+Questions about setup, offers and order problems are matched by patterns (`server/agent/help.ts`) and answered from code and real data, so the model cannot invent a coupon or a refund. A yes or no in Hindi, Tamil, Telugu, Kannada, Marathi or Bengali is recognised by code too (`server/agent/language.ts`).
+
+## Group orders
+
+The host shares an unguessable link that lasts 3 hours. Friends join without an account and state their own diet and allergens, which the server checks for each dish they add. Only the host can preview and order, using the same single-use confirmation and ₹2,000 rule. Group orders are kept apart from the personal cart and the MCP tools. Anyone holding the link can see the names and dishes, but not the address.
 
 ## Restaurant text as untrusted data
 
