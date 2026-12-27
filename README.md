@@ -117,8 +117,10 @@ The dataset has no discounts, so offers are our own addition: every other restau
 | G1 Streaming and tool trace | Done |
 | G2 Preference memory | Done: "my usual" repeats your most frequent order, with a suggestion chip |
 | G3 Live order tracking in chat | Done (SSE) |
-| Bonus: voice in and out | Built on the browser Web Speech API; not yet tried with a microphone |
-| Bonus: Hinglish | Partial: the model prompt supports it; the fallback knows a few words |
+| Bonus: voice in and out | Done, using the browser Web Speech API; tried with a microphone |
+| Bonus: Hinglish | Partial: Genie handles it through the model; the fallback knows a few words |
+| Bonus: more languages | Hindi, Tamil, Telugu, Kannada, Marathi and Bengali can be chosen for replies and voice; the fixed messages written in code stay in English |
+| Bonus: group orders from a shared link | Done: friends join without an account, each with their own diet and allergens; only the host can order |
 | Bonus: time-of-day suggestions | Done |
 | Extra: separate chats with history, offer and order-problem answers in Genie | Done |
 | Extra: offers, arrival countdown, guided MCP setup (also answered by Genie in chat), demo scenarios | Done |

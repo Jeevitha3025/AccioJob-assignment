@@ -23,6 +23,13 @@ export interface Order {
   address: string; created_at: string; subtotal: number; discount: number; delivers_at: string; duration_seconds: number;
 }
 
+export interface Member { key: string; name: string; diet: string; allergens: string[] }
+export interface Group {
+  id: string; status: string; order_id: string | null; restaurant_name: string; host_name: string; is_host: boolean;
+  dishes: { dish_id: string; name: string; price: number; veg_type: MenuDish["veg_type"]; allergens: string[] }[];
+  items: (Line & { member: string; mine: boolean })[]; subtotal: number; discount: number; total: number; offer: string | null;
+}
+
 export class ApiError extends Error {
   constructor(public code: string, message: string, public status: number) { super(message); }
 }
@@ -82,11 +89,18 @@ export const api = {
   advance: (id: string) => json<Order>(`/orders/${id}/advance`, "POST"),
   demoToken: (profile: object) => json<{ token: string }>("/eval/token", "POST", profile),
   mcpToken: () => json<{ url: string; token: string }>("/mcp-token", "POST"),
+  createGroup: (restaurantId: string) => json<{ id: string }>("/groups", "POST", { restaurantId }),
+  group: (id: string, member?: Member) => json<Group>(`/groups/${id}/view`, "POST", { member }),
+  groupItem: (id: string, member: Member, dishId: string, qty: number) => json<{ ok: true }>(`/groups/${id}/items`, "POST", { member, dishId, qty }),
+  groupPreview: (id: string) =>
+    json<{ confirmation_id: string; total: number; eta_minutes: number; requires_extra_confirmation: boolean }>(`/groups/${id}/preview`, "POST"),
+  groupOrder: (id: string, confirmationId: string, confirmHighValue: boolean) =>
+    json<{ order_id: string }>(`/groups/${id}/order`, "POST", { confirmationId, confirmHighValue }),
   chats: () => json<{ id: string; title: string; updated_at: string }[]>("/chats"),
   deleteChat: (id: string) => json<{ ok: true }>(`/chats/${id}`, "DELETE"),
   history: (id: string) => json<{ role: "user" | "assistant"; text: string }[]>(`/chat/${id}`),
   chat: async (conversationId: string, message: string, onEvent: (e: any) => void) =>
-    stream(await raw("/chat", "POST", { conversationId, message }), onEvent),
+    stream(await raw("/chat", "POST", { conversationId, message, language: localStorage.language || "auto" }), onEvent),
   orderEvents: async (signal: AbortSignal, onEvent: (e: any) => void) =>
     stream(await raw("/orders/events", "GET", undefined, signal), onEvent),
 };

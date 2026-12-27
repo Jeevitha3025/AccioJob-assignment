@@ -4,11 +4,12 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import express, { type NextFunction, type Request, type Response } from "express";
 import { z, ZodError } from "zod";
 import { createGenie } from "./agent/genie.ts";
+import { LANGUAGES } from "./agent/language.ts";
 import { credentialsSchema, profileSchema } from "./auth.ts";
 import { config } from "./config.ts";
 import { buildMcpServer } from "./mcp.ts";
 import type { Services } from "./services.ts";
-import { AppError, type User } from "./types.ts";
+import { ALLERGENS, AppError, DIETS, type User } from "./types.ts";
 
 function rateLimit(max: number, windowMs = 60_000) {
   const hits = new Map<string, { n: number; reset: number }>();
@@ -32,7 +33,7 @@ function sse(res: Response) {
 }
 
 export function createApp(services: Services) {
-  const { auth, catalog, orders } = services;
+  const { auth, catalog, orders, groups } = services;
   const genie = createGenie(services);
   const app = express();
   app.set("trust proxy", 1);
@@ -73,7 +74,28 @@ export function createApp(services: Services) {
     res.json(await auth.login(c.email, c.password));
   });
 
+  // Group links: the unguessable id is the permission to look and to add dishes.
+  const member = z.object({
+    key: z.string().min(16).max(64), name: z.string().trim().min(1).max(30),
+    diet: z.enum(DIETS), allergens: z.array(z.enum(ALLERGENS)),
+  });
+  api.post("/groups/:id/view", rateLimit(120), async (req, res) => {
+    const who = member.optional().parse(req.body?.member);
+    res.json(await groups.view(String(req.params.id), await auth.userForToken(bearer(req)), who ?? null));
+  });
+  api.post("/groups/:id/items", rateLimit(60), async (req, res) => {
+    const b = z.object({ member, dishId: z.string(), qty: z.number().int().min(0).max(20) }).parse(req.body);
+    await groups.setItem(String(req.params.id), b.member, b.dishId, b.qty);
+    res.json({ ok: true });
+  });
+
   api.use(requireUser);
+  api.post("/groups", async (req, res) => void res.json(await groups.create(me(res), z.object({ restaurantId: z.string() }).parse(req.body).restaurantId)));
+  api.post("/groups/:id/preview", async (req, res) => void res.json(await groups.preview(me(res), req.params.id)));
+  api.post("/groups/:id/order", async (req, res) => {
+    const b = z.object({ confirmationId: z.string(), confirmHighValue: z.boolean().default(false) }).parse(req.body);
+    res.json(await groups.place(me(res), req.params.id, b.confirmationId, b.confirmHighValue));
+  });
   api.get("/profile", (_req, res) => void res.json(me(res)));
   api.put("/profile", async (req, res) => void res.json(await auth.updateProfile(me(res), profileSchema.partial().parse(req.body))));
 
@@ -128,10 +150,10 @@ export function createApp(services: Services) {
   });
   api.get("/chat/:conversationId", async (req, res) => void res.json(await genie.history(me(res), req.params.conversationId)));
   api.post("/chat", rateLimit(30), async (req, res) => {
-    const b = z.object({ conversationId: z.string().min(1).max(64), message: z.string().trim().min(1).max(1000) }).parse(req.body);
+    const b = z.object({ conversationId: z.string().min(1).max(64), message: z.string().trim().min(1).max(1000), language: z.enum(LANGUAGES).default("auto") }).parse(req.body);
     const send = sse(res);
     try {
-      await genie.chat(me(res), b.conversationId, b.message, send);
+      await genie.chat(me(res), b.conversationId, b.message, send, b.language);
     } catch (e) {
       console.error(e);
       send({ type: "error", message: "Genie hit a problem. Please try again." } as any);

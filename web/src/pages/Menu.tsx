@@ -1,4 +1,4 @@
-import { ArrowLeft, Flame, Tag } from "lucide-react";
+import { ArrowLeft, Flame, Tag, Users } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api.ts";
@@ -8,7 +8,7 @@ import { Button, cx, ErrorState, rupees, Skeletons, Stepper, Toggle, useLoad, Ve
 export default function Menu() {
   const { id = "" } = useParams();
   const { data, error, retry } = useLoad(() => api.menu(id), [id]);
-  const { cart, changeQty, pendingDish } = useStore();
+  const { cart, changeQty, pendingDish, toast } = useStore();
   const [safeOnly, setSafeOnly] = useState(true);
   const r = data?.restaurant;
 
@@ -22,6 +22,12 @@ export default function Menu() {
           <p className="mt-1 text-sm text-muted">{r.description}</p>
           {r.offer && <p className="card mt-3 flex items-center gap-2 p-3 text-sm text-accent"><Tag className="size-4 shrink-0" />{r.offer}</p>}
           {!r.is_open && <p className="card mt-3 p-3 text-sm">This restaurant is closed and cannot take orders.</p>}
+          {r.is_open && (
+            <Button variant="secondary" className="mt-3 mr-4"
+              onClick={() => api.createGroup(r.restaurant_id).then((g) => location.assign(`/group/${g.id}`), (e) => toast(e.message))}>
+              <Users className="size-4" />Start a group order
+            </Button>
+          )}
           <Toggle label="Only dishes safe for me" checked={safeOnly} onChange={setSafeOnly} />
         </header>
       )}

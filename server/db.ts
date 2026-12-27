@@ -43,6 +43,14 @@ alter table orders add column if not exists discount int not null default 0;
 create table if not exists conversations (
   user_id int not null references users(id) on delete cascade, id text not null, data jsonb not null,
   primary key (user_id, id));
+create table if not exists groups (
+  id text primary key, host_id int not null references users(id) on delete cascade,
+  restaurant_id text not null references restaurants(id), status text not null default 'open',
+  order_id text, created_at timestamptz not null default now());
+create table if not exists group_items (
+  group_id text not null references groups(id) on delete cascade, member_key text not null, member_name text not null,
+  dish_id text not null references dishes(id), qty int not null check (qty between 1 and 20),
+  primary key (group_id, member_key, dish_id));
 alter table conversations add column if not exists updated_at timestamptz not null default now();
 `;
 

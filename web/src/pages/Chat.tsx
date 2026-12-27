@@ -13,6 +13,13 @@ const LABELS: Record<string, string> = {
   track_order: "Tracking your order", cancel_order: "Cancelling the order",
 };
 
+// [sent to Genie, shown, speech code]
+const LANGUAGES = [
+  ["auto", "Auto", "en-IN"], ["English", "English", "en-IN"], ["Hindi", "हिन्दी", "hi-IN"], ["Tamil", "தமிழ்", "ta-IN"],
+  ["Telugu", "తెలుగు", "te-IN"], ["Kannada", "ಕನ್ನಡ", "kn-IN"], ["Marathi", "मराठी", "mr-IN"], ["Bengali", "বাংলা", "bn-IN"],
+];
+const speechCode = () => LANGUAGES.find((l) => l[0] === localStorage.language)?.[2] ?? "en-IN";
+
 function Trace({ steps }: { steps: Step[] }) {
   return (
     <details className="group mb-2 text-sm text-muted">
@@ -82,6 +89,7 @@ function ChatList({ current, open }: { current: string; open: (id?: string) => v
 export default function Chat() {
   const { messages, send, sending, cart, profile, toast, conversation, openChat } = useStore();
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [language, setLanguage] = useState<string>(localStorage.language || "auto");
   const [draft, setDraft] = useState("");
   const [listening, setListening] = useState(false);
   const [speak, setSpeak] = useState(localStorage.speak === "1");
@@ -117,7 +125,11 @@ export default function Chat() {
     setDraft("");
     setAtBottom(true);
     void send(text, (reply) => {
-      if (speak && reply) speechSynthesis.speak(new SpeechSynthesisUtterance(reply.replaceAll("₹", "rupees ")));
+      if (speak && reply) {
+        const voice = new SpeechSynthesisUtterance(reply.replaceAll("₹", "rupees "));
+        voice.lang = speechCode();
+        speechSynthesis.speak(voice);
+      }
     });
   };
 
@@ -125,7 +137,7 @@ export default function Chat() {
     const Recognition = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
     if (!Recognition) return toast("Voice input is not supported in this browser");
     const r = new Recognition();
-    r.lang = "en-IN";
+    r.lang = speechCode();
     r.onresult = (e: any) => setDraft(e.results[0][0].transcript);
     r.onerror = () => toast("I could not hear that");
     r.onend = () => setListening(false);
@@ -149,6 +161,10 @@ export default function Chat() {
         <div className="flex items-center justify-between border-b border-line px-4 py-1">
           <Toggle label="Spoken replies" checked={speak} onChange={(v) => { setSpeak(v); localStorage.speak = v ? "1" : "0"; if (!v) speechSynthesis.cancel(); }} />
           <div className="ml-auto flex items-center gap-1 pr-2">
+            <select aria-label="Language" value={language} className="h-9 w-24 rounded-lg border border-line bg-surface px-2 text-sm"
+              onChange={(e) => { setLanguage(e.target.value); localStorage.language = e.target.value; }}>
+              {LANGUAGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
             <button onClick={() => setHistoryOpen(true)} disabled={sending} className="flex h-10 items-center gap-2 rounded-lg px-2 text-sm hover:bg-soft disabled:opacity-50">
               <History className="size-4" /><span className="hidden sm:inline">Chats</span>
             </button>

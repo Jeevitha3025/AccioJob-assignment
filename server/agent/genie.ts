@@ -7,6 +7,7 @@ import { buildMcpServer } from "../mcp.ts";
 import type { Services } from "../services.ts";
 import type { User } from "../types.ts";
 import { connectionHelp, orderSupport } from "./help.ts";
+import { NATIVE_NO, NATIVE_YES, type Language } from "./language.ts";
 import { llmPlanner } from "./llm.ts";
 import { rulePlanner } from "./rules.ts";
 import type { Planner, ToolResult, Turn, Usage } from "./types.ts";
@@ -48,7 +49,7 @@ export function createGenie(services: Services, planner?: Planner) {
        on conflict (user_id, id) do update set data = $3::jsonb, updated_at = now()`,
       [user.id, id, JSON.stringify({ turns: c.turns.slice(-20), pending: c.pending })]);
 
-  async function chat(user: User, conversationId: string, message: string, emit: (e: AgentEvent) => void) {
+  async function chat(user: User, conversationId: string, message: string, emit: (e: AgentEvent) => void, language: Language = "auto") {
     const convo = await load(user, conversationId);
     const server = buildMcpServer(services, user);
     const client = new Client({ name: "genie", version: "1.0.0" });
@@ -116,8 +117,8 @@ export function createGenie(services: Services, planner?: Planner) {
       const pending = convo.pending;
       const help = connectionHelp(message) ?? (await orderSupport(message, call));
       if (help) say(help); // a pending preview stays valid
-      else if (pending && YES.test(message)) await confirm(pending);
-      else if (pending && NO.test(message) && message.trim().split(/\s+/).length <= 3) {
+      else if (pending && (YES.test(message) || NATIVE_YES.test(message))) await confirm(pending);
+      else if (pending && (NATIVE_NO.test(message) || (NO.test(message) && message.trim().split(/\s+/).length <= 3))) {
         convo.pending = null;
         say("Okay, I have not placed it. Your cart is unchanged.");
       } else {
@@ -126,7 +127,7 @@ export function createGenie(services: Services, planner?: Planner) {
         const past = await orders.list(user);
         const usual = usualOrder(past);
         const context = {
-          message, history: convo.turns, system: systemPrompt(user, cart, usual), call, say,
+          message, history: convo.turns, system: systemPrompt(user, cart, usual) + languageRule(language), call, say,
           tools: (await client.listTools()).tools.filter((t) => t.name !== "place_order"),
         };
         try {
@@ -169,6 +170,12 @@ export function createGenie(services: Services, planner?: Planner) {
 
   return { chat, list, remove, history: (user: User, id: string) => load(user, id).then((c) => c.turns), mode: config.llm.apiKey ? config.llm.model : "rules" };
 }
+
+const languageRule = (language: Language) =>
+  language === "auto"
+    ? "\nIf the user writes in another language or script, reply in it."
+    : `\nThe user chose ${language}: reply in ${language}, in its own script, whatever they type.` +
+      "\nTool arguments, dish names and restaurant names stay in English.";
 
 /** The order they repeat most, from the restaurant they order from most. */
 function usualOrder(past: { restaurant_name: string; items: { dish_id: string; name: string; qty: number }[] }[]) {

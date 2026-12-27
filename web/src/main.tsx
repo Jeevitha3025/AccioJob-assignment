@@ -8,6 +8,7 @@ import Auth from "./pages/Auth.tsx";
 import Browse from "./pages/Browse.tsx";
 import Chat from "./pages/Chat.tsx";
 import Connect from "./pages/Connect.tsx";
+import GroupPage from "./pages/Group.tsx";
 import Demo from "./pages/Demo.tsx";
 import Menu from "./pages/Menu.tsx";
 import { OrderDetail, OrderList } from "./pages/Orders.tsx";
@@ -103,6 +104,10 @@ function Shell() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <BrowserRouter>{session.token ? <StoreProvider><Shell /></StoreProvider> : <Auth />}</BrowserRouter>
+    <BrowserRouter>
+      {/* A shared group link works without an account. */}
+      {location.pathname.startsWith("/group/") ? <GroupPage id={location.pathname.split("/")[2]} />
+        : session.token ? <StoreProvider><Shell /></StoreProvider> : <Auth />}
+    </BrowserRouter>
   </StrictMode>,
 );

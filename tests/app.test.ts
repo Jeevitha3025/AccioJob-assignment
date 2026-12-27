@@ -149,6 +149,27 @@ describe("MCP server", () => {
   });
 });
 
+describe("group orders", () => {
+  it("checks each friend's diet and lets only the host order, with a fresh confirmation", async () => {
+    const host = (await s.auth.evalUser({ city: "Delhi" })).user;
+    const other = (await s.auth.evalUser({ city: "Delhi" })).user;
+    const veg = openDish("Delhi", (d) => d.veg_type === "veg");
+    const meat = s.catalog.dishes.find((d) => d.restaurant_id === veg.restaurant_id && d.veg_type === "nonveg")!;
+    const { id } = await s.groups.create(host, veg.restaurant_id);
+    const friend = { key: "k".repeat(20), name: "Ravi", diet: "veg" as const, allergens: [] };
+    await expect(s.groups.setItem(id, friend, meat.id, 1)).rejects.toMatchObject({ code: "blocked_by_profile" });
+    await s.groups.setItem(id, friend, veg.id, 2);
+    await expect(s.groups.preview(other, id)).rejects.toMatchObject({ code: "forbidden" });
+    const stale = await s.groups.preview(host, id);
+    await s.groups.setItem(id, friend, veg.id, 3);
+    await expect(s.groups.place(host, id, stale.confirmation_id, false)).rejects.toMatchObject({ code: "cart_changed" });
+    const fresh = await s.groups.preview(host, id);
+    const { order_id } = await s.groups.place(host, id, fresh.confirmation_id, false);
+    expect((await s.orders.get(host, order_id)).items[0].name).toMatch("for Ravi");
+    await expect(s.groups.setItem(id, friend, veg.id, 1)).rejects.toMatchObject({ code: "group_closed" });
+  });
+});
+
 describe("Genie", () => {
   async function talk(profile: Parameters<Services["auth"]["evalUser"]>[0]) {
     const { user } = await s.auth.evalUser(profile);
@@ -221,6 +242,17 @@ describe("Genie", () => {
     expect((await genie.list(user)).map((c) => c.id)).toEqual(["b", "a"]);
     const other = await s.auth.evalUser({});
     expect(await genie.list(other.user)).toEqual([]);
+  });
+
+  it("accepts a yes in Hindi or Tamil, but only as the whole message", async () => {
+    for (const word of ["हाँ", "ஆமா"]) {
+      const say = await talk({ city: "Mumbai", diet: "nonveg" });
+      await say("chicken biryani");
+      expect((await say(word)).order.status).toBe("PLACED");
+    }
+    const say = await talk({ city: "Mumbai", diet: "nonveg" });
+    await say("chicken biryani");
+    expect((await say("हाँ लेकिन रुको")).order).toBeUndefined();
   });
 
   it("asks when vague and never orders on a stray yes", async () => {
