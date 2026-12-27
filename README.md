@@ -2,7 +2,7 @@
 
 Order food from any AI assistant over MCP, or from Twiggy's own chat, Genie. One Node service provides the commerce API, the MCP server at `/mcp`, and the web app.
 
-**Live link:** not deployed yet.
+**Live link:** https://twiggy-genie-tcym.onrender.com (free tier: the first visit after a quiet spell can take up to a minute)
 
 ## Run it
 
@@ -33,13 +33,13 @@ For development, run `npm run dev` and `npm run dev:web` in two terminals.
 ## Get an MCP test token
 
 ```bash
-curl -s -X POST http://localhost:3000/api/eval/token -H 'content-type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+curl -s -X POST https://twiggy-genie-tcym.onrender.com/api/eval/token -H 'content-type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
 It creates a fresh user with that profile and returns `{"token":"..."}`. Send it as `Authorization: Bearer <token>` to `/mcp`. Signed-in users can also create a token on the **Connect** page, which shows the setup for Claude Desktop, Cursor and MCP Inspector.
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transport http --header "Authorization: Bearer YOUR_TOKEN" --method tools/list
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-tcym.onrender.com/mcp --transport http --header "Authorization: Bearer YOUR_TOKEN" --method tools/list
 ```
 
 ## MCP tools
