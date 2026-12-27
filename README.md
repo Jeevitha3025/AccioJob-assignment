@@ -77,17 +77,17 @@ Set `TEST_DATABASE_URL` to run the tests against a real Postgres.
 
 | Metric | Rule-based fallback | Language model |
 | --- | --- | --- |
-| Task success | 40/40 | 37/40 |
+| Task success | 40/40 | 35/40 |
 | Constraint violations | 0 | 0 |
-| Average tool calls | 3.0 | 2.6 |
-| Latency per intent (mean / p95) | 23 / 33 ms | 4.5 / 11.9 s |
-| Cost | $0 | free tier (313k tokens in, 2.9k out) |
+| Average tool calls | 3.0 | 2.7 |
+| Latency per intent (mean / p95) | 23 / 33 ms | 6.4 / 14.9 s |
+| Cost | $0 | free tier (320k tokens in, 3.2k out) |
 
 **Read the first column with care.** The fallback planner is a set of rules written while looking at these intents, so 40/40 shows the pipeline works end to end. It does not show how Genie handles unseen phrasing.
 
 Three intents cannot be met by the dataset (no "Spice House 7" in Bengaluru; no safe dessert under ₹150 in Mumbai or Hyderabad). There, success means saying so and adding nothing.
 
-The model column is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup, on 27 Dec. [`evals/results.md`](evals/results.md) holds this run and lists its three failures, all "chicken biryani for two" or "paneer biryani" requests in cities that have no such dish. Runs of this set have scored 35, 38 and 37 out of 40, so expect a few points of variation. It has also been tuned against, so it is not a clean measure of unseen requests. One turn in this run exceeded the step limit and left the cart unchanged.
+The model column is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup, on 27 Dec. [`evals/results.md`](evals/results.md) holds this run and lists its five failures. Three ask for a biryani that the city does not have, one is "jain food, gluten free" with no preview, and in one Genie added a dish from another restaurant when the named one was not available (nothing was ordered, because that needs a yes). Runs of this set have scored 35, 38, 37 and 35 out of 40, so expect a few points of variation. It has also been tuned against, so it is not a clean measure of unseen requests. One turn in this run exceeded the step limit and left the cart unchanged.
 
 ### Failures found and fixed
 
