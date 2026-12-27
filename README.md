@@ -102,7 +102,7 @@ The model column is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as bac
 | --- | --- |
 | M1 Auth and profile | Done |
 | M2 Commerce API, filters, ETA, lifecycle, closed restaurants | Done |
-| M3 MCP server with schemas, per-user auth, confirmation | Done, tested with the official SDK client and MCP Inspector (tool listing); not yet tried in Claude Desktop or Cursor |
+| M3 MCP server with schemas, per-user auth, confirmation | Done, tested with the official SDK client, and with MCP Inspector against the live server (all 8 tools listed, 0 schema errors); not tried in Claude Desktop or Cursor |
 | M4 Genie agent | Done, tested with Gemini |
 | M5 Guardrails in code | Done |
 | M6 Evals | Done |
